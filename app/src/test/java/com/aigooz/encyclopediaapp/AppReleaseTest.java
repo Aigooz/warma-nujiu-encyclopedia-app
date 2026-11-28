@@ -18,13 +18,11 @@ public class AppReleaseTest {
         return "https://github.com/" + AppRelease.REPOSITORY + "/releases/download/v1.3.1/app-release.apk";
     }
 
-    @Test public void parsesExactApkAndBuildsHttpsFallbacks() {
+    @Test public void parsesExactApkFromGithubRelease() {
         AppRelease release = AppRelease.parse(json(official(), "\"sha256:" + hash() + "\""));
         assertEquals(hash(), release.sha256);
         assertEquals(6000000, release.size);
-        assertEquals(official(), release.sourceUrl(0));
-        assertEquals("https://ghfast.top/" + official(), release.sourceUrl(1));
-        assertEquals("https://gh-proxy.com/" + official(), release.sourceUrl(2));
+        assertEquals(official(), release.url);
         assertEquals("encyclopedia-1.3.1.apk", release.fileName());
     }
 
@@ -62,18 +60,16 @@ public class AppReleaseTest {
         assertTrue(AppRelease.compareVersion("1.2.9", "1.3.0") < 0);
     }
 
-    @Test public void stalledTransfersAdvanceOnlyWithinAvailableSources() {
+    @Test public void slowTransfersAreNotTreatedAsStalled() {
         UpdateDownload task = new UpdateDownload();
         task.track(0, 1000);
-        assertFalse(task.stalled(30_999));
-        assertTrue(task.stalled(31_000));
-        task.track(100, 31_000);
-        assertFalse(task.stalled(31_000));
-        task.track(100, 32_000);
-        assertEquals(31_000, task.lastProgressAt);
-        assertTrue(task.hasNextSource());
-        task.source = 2;
-        assertFalse(task.hasNextSource());
+        assertFalse(task.stalled(60_000));
+        assertFalse(task.stalled(299_999));
+        assertTrue(task.stalled(301_000));
+        task.track(100, 301_000);
+        assertFalse(task.stalled(301_000));
+        task.track(100, 302_000);
+        assertEquals(301_000, task.lastProgressAt);
     }
 
     @Test public void taskRoundTripRetainsExactReleaseAndDownloadIdentity() {

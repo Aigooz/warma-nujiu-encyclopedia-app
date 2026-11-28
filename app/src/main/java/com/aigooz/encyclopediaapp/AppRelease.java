@@ -6,14 +6,11 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import java.net.URI;
-import java.util.Arrays;
-import java.util.List;
 import java.util.Locale;
 
 final class AppRelease {
     static final String REPOSITORY = "Aigooz/warma-nujiu-encyclopedia-app";
     static final String PAGE = "https://github.com/" + REPOSITORY + "/releases/latest";
-    static final List<String> SOURCE_NAMES = Arrays.asList("GitHub 官方", "备用线路 1 · ghfast.top", "备用线路 2 · gh-proxy.com");
     String tag;
     String url;
     String sha256;
@@ -58,14 +55,6 @@ final class AppRelease {
                     && uri.getUserInfo() == null && uri.getPort() == -1 && uri.getQuery() == null && uri.getFragment() == null
                     && ("/" + REPOSITORY + "/releases/download/" + tag + "/app-release.apk").equals(uri.getRawPath());
         } catch (Exception ignored) { return false; }
-    }
-
-    String sourceUrl(int source) {
-        if (!validUrl()) throw new IllegalArgumentException("安装包地址无效");
-        if (source == 0) return url;
-        if (source == 1) return "https://ghfast.top/" + url;
-        if (source == 2) return "https://gh-proxy.com/" + url;
-        throw new IllegalArgumentException("未知下载线路");
     }
 
     String fileName() { return "encyclopedia-" + tag.replaceFirst("^v", "") + ".apk"; }

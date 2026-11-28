@@ -103,7 +103,7 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
         updateButton.setOnClickListener(v -> {
             if (download.ready) installDownload(); else checkForUpdate();
         });
-        retryButton.setOnClickListener(v -> chooseSource());
+        retryButton.setOnClickListener(v -> startDownload());
         browserButton.setOnClickListener(v -> openDownloadPage());
         web.setOnClickListener(v -> {
             String url = MainActivity.currentSite() == Site.WARMA
@@ -197,11 +197,13 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
                     } else {
                         download = new UpdateDownload();
                         download.release = release;
+                        download.sourceUrl = release.url;
+                        download.sourceName = "GitHub 官方";
                         saveDownload();
                         updateText.setText("发现新版本：" + release.tag);
                         retryButton.setVisibility(View.VISIBLE);
                         browserButton.setVisibility(View.VISIBLE);
-                        if (resumed) chooseSource();
+                        if (resumed) startDownload();
                     }
                 });
             } catch (Exception e) {
@@ -218,19 +220,6 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
         }, "check-app-update").start();
     }
 
-    private void chooseSource() {
-        if (download.release == null || verifying) return;
-        new AlertDialog.Builder(requireContext())
-                .setTitle("下载 " + download.release.tag)
-                .setMessage("官方线路不可达时会自动尝试备用线路。备用线路由第三方运营，安装前会校验文件及应用签名。")
-                .setPositiveButton("自动下载", (dialog, which) -> startDownload(0))
-                .setNeutralButton("选择线路", (dialog, which) -> new AlertDialog.Builder(requireContext())
-                        .setTitle("下载线路")
-                        .setItems(AppRelease.SOURCE_NAMES.toArray(new String[0]), (d, source) -> startDownload(source))
-                        .setNegativeButton("取消", null).show())
-                .setNegativeButton("取消", null).show();
-    }
-
     private SharedPreferences updatePreferences() {
         return requireContext().getSharedPreferences("app-updater", Context.MODE_PRIVATE);
     }
@@ -240,10 +229,21 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
         try {
             download = new Gson().fromJson(updatePreferences().getString("download", ""), UpdateDownload.class);
             if (download != null && (download.release == null || !download.release.validUrl()
-                    || AppRelease.compareVersion(download.release.tag, BuildConfig.VERSION_NAME) <= 0
-                    || download.source < 0 || download.source >= AppRelease.SOURCE_NAMES.size())) {
+                    || AppRelease.compareVersion(download.release.tag, BuildConfig.VERSION_NAME) <= 0)) {
                 if (download.id >= 0) downloadManager().remove(download.id);
                 download = null;
+            }
+            if (download != null) {
+                // 1.9.0 及更早版本保存的任务只有 source 数值。保留它正在使用的地址，
+                // 避免升级后把已经下了大半的文件删掉重来。
+                if (download.sourceUrl == null || download.sourceUrl.isEmpty()) {
+                    String legacyUrl = legacySourceUrl(download.source);
+                    download.sourceUrl = legacyUrl != null ? legacyUrl : download.release.url;
+                    download.sourceName = legacyUrl != null ? "旧版备用线路" : "GitHub 官方";
+                }
+                if (download.sourceUrl == null || !download.sourceUrl.equals(download.release.url)) {
+                    download.sourceName = "旧版下载任务";
+                }
             }
         } catch (Exception ignored) { download = null; }
         if (download == null) download = new UpdateDownload();
@@ -272,18 +272,20 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
         updateButton.setText(download.ready ? "安装已下载更新" : "检查 APP 更新");
         retryButton.setVisibility(download.release != null ? View.VISIBLE : View.GONE);
         retryButton.setEnabled(!verifying);
-        retryButton.setText(busy ? "切换下载线路" : "选择线路 / 重新下载");
+        retryButton.setText(busy ? "重新开始下载" : "重新下载");
         browserButton.setVisibility(download.release != null ? View.VISIBLE : View.GONE);
         updateProgress.setVisibility(download.id >= 0 && !download.ready || verifying ? View.VISIBLE : View.GONE);
         if (download.ready) updateText.setText("下载完成：" + download.release.tag + "，点击安装。");
         else if (download.id >= 0) updateText.setText("正在恢复下载任务…");
     }
 
-    private void startDownload(int source) {
+    private void startDownload() {
+        if (download.release == null || verifying) return;
         mainHandler.removeCallbacks(downloadPoll);
         if (download.id >= 0) downloadManager().remove(download.id);
         download.id = -1;
-        download.source = source;
+        download.sourceUrl = download.release.url;
+        download.sourceName = "GitHub 官方";
         download.ready = false;
         download.waitingForPermission = false;
         download.lastBytes = 0;
@@ -292,9 +294,9 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
         try {
             File file = downloadFile();
             if (file.exists() && !file.delete()) throw new IllegalStateException("无法清理旧安装包");
-            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(download.release.sourceUrl(source)));
+            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(download.sourceUrl));
             request.setTitle("百科 APP " + download.release.tag);
-            request.setDescription(AppRelease.SOURCE_NAMES.get(source));
+            request.setDescription(download.sourceName);
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             request.setMimeType("application/vnd.android.package-archive");
             request.setAllowedOverMetered(true);
@@ -307,10 +309,10 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
             renderDownload();
             updateProgress.setIndeterminate(true);
             updateProgress.setProgress(0);
-            updateText.setText("正在连接：" + AppRelease.SOURCE_NAMES.get(source));
+            updateText.setText("正在连接：GitHub 官方");
             pollDownloadProgress();
         } catch (Exception e) {
-            failDownload("无法开始下载：" + e.getMessage(), false);
+            failDownload("无法开始下载：" + e.getMessage());
         }
     }
 
@@ -323,7 +325,7 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
         long total;
         try (Cursor cursor = downloadManager().query(new DownloadManager.Query().setFilterById(download.id))) {
             if (cursor == null || !cursor.moveToFirst()) {
-                failDownload("下载任务已被系统移除", false);
+                failDownload("下载任务已被系统移除");
                 return;
             }
             status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
@@ -331,7 +333,7 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
             bytes = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
             total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
         } catch (Exception e) {
-            failDownload("无法读取系统下载任务：" + e.getMessage(), false);
+            failDownload("无法读取系统下载任务：" + e.getMessage());
             return;
         }
         if (status == DownloadManager.STATUS_SUCCESSFUL) {
@@ -341,9 +343,7 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
             return;
         }
         if (status == DownloadManager.STATUS_FAILED) {
-            boolean network = reason != DownloadManager.ERROR_INSUFFICIENT_SPACE && reason != DownloadManager.ERROR_DEVICE_NOT_FOUND
-                    && reason != DownloadManager.ERROR_FILE_ERROR && reason != DownloadManager.ERROR_FILE_ALREADY_EXISTS;
-            failDownload(downloadReason(reason), network);
+            failDownload(downloadReason(reason));
             return;
         }
         long now = System.currentTimeMillis();
@@ -351,7 +351,7 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
         saveDownload();
         boolean offline = status == DownloadManager.STATUS_PAUSED && reason == DownloadManager.PAUSED_WAITING_FOR_NETWORK;
         if (!offline && download.stalled(now)) {
-            failDownload("线路连接超时（30 秒无下载进展）", true);
+            failDownload("下载长时间没有进展，可在网络稳定后点“重新下载”续传");
             return;
         }
         if (offline) {
@@ -361,7 +361,7 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
         updateProgress.setIndeterminate(total <= 0);
         if (total > 0) updateProgress.setProgress((int) Math.min(100, bytes * 100 / total));
         updateText.setText((offline ? "等待网络连接" : status == DownloadManager.STATUS_PAUSED ? "等待系统重试" : "下载中")
-                + " · " + AppRelease.SOURCE_NAMES.get(download.source)
+                + " · " + download.sourceName
                 + String.format(java.util.Locale.CHINA, "\n%.2f / %.2f MB", bytes / 1048576.0, (total > 0 ? total : download.release.size) / 1048576.0));
         mainHandler.postDelayed(downloadPoll, 1000);
     }
@@ -376,20 +376,15 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
         return "系统下载失败（" + reason + "）";
     }
 
-    private void failDownload(String reason, boolean tryNext) {
+    private void failDownload(String reason) {
         mainHandler.removeCallbacks(downloadPoll);
         if (download.id >= 0) downloadManager().remove(download.id);
         download.id = -1;
         download.ready = false;
         download.waitingForPermission = false;
         saveDownload();
-        if (tryNext && download.hasNextSource()) {
-            Toast.makeText(requireContext(), reason + "，切换备用线路", Toast.LENGTH_SHORT).show();
-            startDownload(download.source + 1);
-            return;
-        }
         renderDownload();
-        updateText.setText(reason + "\n可选择下载线路重试，或使用浏览器下载。");
+        updateText.setText(reason + "\n可点“重新下载”继续（支持断点续传），或使用浏览器下载。");
     }
 
     private void installDownload() {
@@ -398,7 +393,7 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
         final File file;
         try {
             file = downloadFile();
-        } catch (Exception e) { failDownload(e.getMessage(), false); return; }
+        } catch (Exception e) { failDownload(e.getMessage()); return; }
         Context context = requireContext().getApplicationContext();
         verifying = true;
         renderDownload();
@@ -413,7 +408,7 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
             mainHandler.post(() -> {
                 verifying = false;
                 if (!isAdded() || getView() == null || task != download) return;
-                if (message != null) { failDownload(message, true); return; }
+                if (message != null) { failDownload(message); return; }
                 renderDownload();
                 if (resumed) launchInstaller(file);
             });
@@ -444,11 +439,14 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
     }
 
     private void openDownloadPage() {
-        String[] options = {"GitHub 发布页", "备用线路 1 · ghfast.top", "备用线路 2 · gh-proxy.com"};
-        if (download.release == null) { openBrowser(AppRelease.PAGE); return; }
-        new AlertDialog.Builder(requireContext()).setTitle("浏览器下载")
-                .setItems(options, (dialog, source) -> openBrowser(source == 0 ? AppRelease.PAGE : download.release.sourceUrl(source)))
-                .setNegativeButton("取消", null).show();
+        openBrowser(AppRelease.PAGE);
+    }
+
+    private String legacySourceUrl(int source) {
+        if (source == 0) return download.release.url;
+        if (source == 1) return "https://ghfast.top/" + download.release.url;
+        if (source == 2) return "https://gh-proxy.com/" + download.release.url;
+        return null;
     }
 
     private void openBrowser(String url) {
