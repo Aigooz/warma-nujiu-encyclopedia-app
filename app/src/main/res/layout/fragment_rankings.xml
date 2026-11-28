@@ -5,109 +5,87 @@
     android:layout_height="match_parent"
     android:clipToPadding="false"
     android:fillViewport="true"
-    android:paddingBottom="24dp">
+    android:paddingBottom="28dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="14dp">
+        android:paddingHorizontal="14dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="数据洞察"
-            android:textAppearance="@style/TextAppearance.Material3.HeadlineSmall" />
-
-        <TextView android:id="@+id/insightSelection" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:minHeight="40dp" android:gravity="center_vertical" android:textColor="@color/text_secondary" android:textSize="12sp" />
-
-        <HorizontalScrollView
+        <include
+            layout="@layout/view_insight_hero"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fillViewport="true"
-            android:scrollbars="none">
+            android:layout_height="wrap_content" />
+
         <com.google.android.material.button.MaterialButtonToggleGroup
             android:id="@+id/sectionChips"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="4dp"
             app:selectionRequired="true"
             app:singleSelection="true">
 
-            <Button
-                android:id="@+id/sectionRankButton"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:layout_weight="1"
-                android:insetLeft="2dp"
-                android:insetRight="2dp"
-                android:text="榜单"
-                android:textSize="12sp" />
+                <Button
+                    android:id="@+id/sectionRankButton"
+                    style="@style/Widget.Encyclopedia.InsightSegment"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="榜单"
+                    android:textAllCaps="false" />
 
-            <Button
-                android:id="@+id/sectionRhythmButton"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:layout_weight="1"
-                android:insetLeft="2dp"
-                android:insetRight="2dp"
-                android:text="节奏"
-                android:textSize="12sp" />
+                <Button
+                    android:id="@+id/sectionRhythmButton"
+                    style="@style/Widget.Encyclopedia.InsightSegment"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="节奏"
+                    android:textAllCaps="false" />
 
-            <Button
-                android:id="@+id/sectionTagButton"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:layout_weight="1"
-                android:insetLeft="2dp"
-                android:insetRight="2dp"
-                android:text="标签"
-                android:textSize="12sp" />
+                <Button
+                    android:id="@+id/sectionTagButton"
+                    style="@style/Widget.Encyclopedia.InsightSegment"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="标签"
+                    android:textAllCaps="false" />
 
-            <Button
-                android:id="@+id/sectionHeatButton"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:layout_weight="1"
-                android:insetLeft="2dp"
-                android:insetRight="2dp"
-                android:text="热度"
-                android:textSize="12sp" />
+                <Button
+                    android:id="@+id/sectionHeatButton"
+                    style="@style/Widget.Encyclopedia.InsightSegment"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="热度"
+                    android:textAllCaps="false" />
 
-            <Button
-                android:id="@+id/sectionDeepButton"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:layout_weight="1"
-                android:insetLeft="2dp"
-                android:insetRight="2dp"
-                android:text="深度"
-                android:textSize="12sp" />
+                <Button
+                    android:id="@+id/sectionDeepButton"
+                    style="@style/Widget.Encyclopedia.InsightSegment"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="深度"
+                    android:textAllCaps="false" />
 
-            <Button
-                android:id="@+id/sectionWeiboButton"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:layout_weight="1"
-                android:insetLeft="2dp"
-                android:insetRight="2dp"
-                android:text="微博"
-                android:textSize="12sp" />
+                <Button
+                    android:id="@+id/sectionWeiboButton"
+                    style="@style/Widget.Encyclopedia.InsightSegment"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:text="微博"
+                    android:textAllCaps="false" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
-        </HorizontalScrollView>
 
         <LinearLayout
             android:id="@+id/sectionRanking"
@@ -115,34 +93,52 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <HorizontalScrollView
+            <include
+                layout="@layout/view_insight_section_header"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:scrollbars="none">
-
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/metricChips"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    app:selectionRequired="true"
-                    app:singleLine="true"
-                    app:singleSelection="true" />
-            </HorizontalScrollView>
+                android:layout_height="wrap_content" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
+                android:layout_marginTop="10dp">
 
-                <com.github.mikephil.charting.charts.HorizontalBarChart
-                    android:id="@+id/rankChart"
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/chart_height_ranking"
-                    android:padding="8dp" />
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:scrollbars="none">
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/metricChips"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:selectionRequired="true"
+                            app:singleLine="true"
+                            app:singleSelection="true" />
+                    </HorizontalScrollView>
+
+                    <com.aigooz.encyclopediaapp.chart.TrackedHorizontalBarChart
+                        android:id="@+id/rankChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/chart_height_ranking"
+                        android:layout_marginTop="6dp"
+                        android:paddingStart="2dp"
+                        android:paddingEnd="6dp" />
+
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
             <androidx.recyclerview.widget.RecyclerView
@@ -150,20 +146,19 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:nestedScrollingEnabled="false" />
+                android:nestedScrollingEnabled="false"
+                android:overScrollMode="never" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:text="关键结论"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
+            <include
+                layout="@layout/view_insight_section_header"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
 
             <LinearLayout
                 android:id="@+id/insightContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="10dp"
                 android:orientation="vertical" />
         </LinearLayout>
 
@@ -174,236 +169,272 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:text="年度投稿与累计增长"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
+            <include
+                layout="@layout/view_insight_section_header"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
+                android:layout_marginTop="10dp">
 
-                <com.github.mikephil.charting.charts.CombinedChart
-                    android:id="@+id/annualChart"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/chart_height"
-                    android:padding="8dp" />
-            </com.google.android.material.card.MaterialCardView>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:text="发布时钟"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
-
-                <com.github.mikephil.charting.charts.BarChart
-                    android:id="@+id/clockChart"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/chart_height"
-                    android:padding="8dp" />
-            </com.google.android.material.card.MaterialCardView>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:text="星期更新节奏"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
-
-                <com.github.mikephil.charting.charts.BarChart
-                    android:id="@+id/weekdayChart"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/chart_height_compact"
-                    android:padding="8dp" />
-            </com.google.android.material.card.MaterialCardView>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:text="月度投稿分布"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
-
-                <com.github.mikephil.charting.charts.BarChart
-                    android:id="@+id/monthChart"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/chart_height_compact"
-                    android:padding="8dp" />
-            </com.google.android.material.card.MaterialCardView>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:text="投稿间隔分层"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
-
-                <com.github.mikephil.charting.charts.HorizontalBarChart
-                    android:id="@+id/gapChart"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/chart_height_compact"
-                    android:padding="8dp" />
-            </com.google.android.material.card.MaterialCardView>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:text="字幕规模累积"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
-
-                <com.github.mikephil.charting.charts.LineChart
-                    android:id="@+id/cumulativeChart"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/chart_height_compact"
-                    android:padding="8dp" />
-            </com.google.android.material.card.MaterialCardView>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:text="荣誉里程碑"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
-
-            <LinearLayout
-                android:id="@+id/honorTimeline"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:orientation="vertical" />
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
-
-                <com.github.mikephil.charting.charts.PieChart
-                    android:id="@+id/honorChart"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/chart_height_compact"
-                    android:padding="8dp" />
-            </com.google.android.material.card.MaterialCardView>
-            <LinearLayout
-                android:id="@+id/honorLegend"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:text="时长 × 点赞率"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
-
-                <com.github.mikephil.charting.charts.BarChart
-                    android:id="@+id/durationChart"
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/chart_height_compact"
-                    android:padding="8dp" />
-            </com.google.android.material.card.MaterialCardView>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:text="发布时段 × 星期热力"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
-
-                <com.aigooz.encyclopediaapp.chart.HeatmapView
-                    android:id="@+id/pubWeekdayHeatmap"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:padding="10dp" />
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.github.mikephil.charting.charts.CombinedChart
+                        android:id="@+id/annualChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/insight_chart_height"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:text="最近一年投稿日历"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
-
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
+                android:layout_marginTop="10dp">
 
-                <com.aigooz.encyclopediaapp.chart.HeatmapView
-                    android:id="@+id/calendarHeatmap"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:padding="10dp" />
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.github.mikephil.charting.charts.BarChart
+                        android:id="@+id/clockChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/insight_chart_height_compact"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.github.mikephil.charting.charts.BarChart
+                        android:id="@+id/weekdayChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/insight_chart_height_compact"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.github.mikephil.charting.charts.BarChart
+                        android:id="@+id/monthChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/insight_chart_height_compact"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.aigooz.encyclopediaapp.chart.TrackedHorizontalBarChart
+                        android:id="@+id/gapChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/insight_chart_height_compact"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.github.mikephil.charting.charts.LineChart
+                        android:id="@+id/cumulativeChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/insight_chart_height_compact"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <LinearLayout
+                        android:id="@+id/honorTimeline"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical" />
+
+                    <com.github.mikephil.charting.charts.PieChart
+                        android:id="@+id/honorChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/insight_chart_height_compact"
+                        android:layout_marginTop="6dp" />
+
+                    <LinearLayout
+                        android:id="@+id/honorLegend"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.github.mikephil.charting.charts.BarChart
+                        android:id="@+id/durationChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/insight_chart_height_compact"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.aigooz.encyclopediaapp.chart.HeatmapView
+                        android:id="@+id/pubWeekdayHeatmap"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.aigooz.encyclopediaapp.chart.HeatmapView
+                        android:id="@+id/calendarHeatmap"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
 
@@ -414,56 +445,67 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:text="标签关键词云"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
+            <include
+                layout="@layout/view_insight_section_header"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
+                android:layout_marginTop="10dp">
 
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/tagCloud"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:padding="12dp" />
-            </com.google.android.material.card.MaterialCardView>
+                    android:orientation="vertical"
+                    android:padding="14dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:text="标签关联 · PMI"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/tagCloud"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
+                android:layout_marginTop="10dp">
 
-                <com.aigooz.encyclopediaapp.chart.HeatmapView
-                    android:id="@+id/tagMatrixHeatmap"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:padding="10dp" />
-            </com.google.android.material.card.MaterialCardView>
+                    android:orientation="vertical"
+                    android:padding="14dp">
 
-            <LinearLayout
-                android:id="@+id/tagAffinityContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:orientation="vertical" />
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.aigooz.encyclopediaapp.chart.HeatmapView
+                        android:id="@+id/tagMatrixHeatmap"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp" />
+
+                    <LinearLayout
+                        android:id="@+id/tagAffinityContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:orientation="vertical" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
 
         <LinearLayout
@@ -473,98 +515,115 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:text="互动构成"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
+            <include
+                layout="@layout/view_insight_section_header"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
+                android:layout_marginTop="10dp">
 
-                <com.github.mikephil.charting.charts.PieChart
-                    android:id="@+id/engageChart"
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/chart_height_compact"
-                    android:padding="8dp" />
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.github.mikephil.charting.charts.PieChart
+                        android:id="@+id/engageChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/insight_chart_height_compact"
+                        android:layout_marginTop="8dp" />
+
+                    <LinearLayout
+                        android:id="@+id/engageLegend"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <LinearLayout
-                android:id="@+id/engageLegend"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:text="年度播放趋势"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
-
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
+                android:layout_marginTop="10dp">
 
-                <com.github.mikephil.charting.charts.BarChart
-                    android:id="@+id/yearViewsChart"
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/chart_height_compact"
-                    android:padding="8dp" />
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.github.mikephil.charting.charts.BarChart
+                        android:id="@+id/yearViewsChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/insight_chart_height_compact"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:text="类型播放贡献"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
-
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
+                android:layout_marginTop="10dp">
 
-                <com.github.mikephil.charting.charts.HorizontalBarChart
-                    android:id="@+id/typeViewsChart"
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/chart_height_compact"
-                    android:padding="8dp" />
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.aigooz.encyclopediaapp.chart.TrackedHorizontalBarChart
+                        android:id="@+id/typeViewsChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/insight_chart_height"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:text="播放量 × 点赞率"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
-
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
+                android:layout_marginTop="10dp">
 
-                <com.github.mikephil.charting.charts.ScatterChart
-                    android:id="@+id/engageScatterChart"
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/chart_height"
-                    android:padding="8dp" />
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.github.mikephil.charting.charts.ScatterChart
+                        android:id="@+id/engageScatterChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/insight_chart_height"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
 
@@ -575,97 +634,198 @@
             android:orientation="vertical"
             android:visibility="gone">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:text="内容特征聚类"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
+            <include
+                layout="@layout/view_insight_section_header"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
+                android:layout_marginTop="10dp">
 
-                <com.github.mikephil.charting.charts.ScatterChart
-                    android:id="@+id/clusterChart"
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/chart_height"
-                    android:padding="8dp" />
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.aigooz.encyclopediaapp.chart.SunburstChartView
+                        android:id="@+id/sunburstChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/insight_structure_height"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:text="相似内容检索"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
-
-            <Spinner
-                android:id="@+id/similarSource"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="6dp" />
-
-            <LinearLayout
-                android:id="@+id/similarList"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:orientation="vertical" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:text="类型 × 年代结构"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
+                android:layout_marginTop="10dp">
 
-                <com.github.mikephil.charting.charts.HorizontalBarChart
-                    android:id="@+id/structureChart"
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/chart_height"
-                    android:padding="8dp" />
-            </com.google.android.material.card.MaterialCardView>
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:text="类型形态雷达"
-                android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.aigooz.encyclopediaapp.chart.TreemapChartView
+                        android:id="@+id/treemapChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/insight_chart_height"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                app:cardBackgroundColor="?attr/colorSurface"
-                app:cardCornerRadius="8dp"
-                app:cardElevation="0dp">
+                android:layout_marginTop="10dp">
 
-                <com.github.mikephil.charting.charts.RadarChart
-                    android:id="@+id/radarChart"
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/chart_height"
-                    android:padding="8dp" />
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.aigooz.encyclopediaapp.chart.FlowChartView
+                        android:id="@+id/flowChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/insight_structure_height"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <LinearLayout
-                android:id="@+id/radarLegend"
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                android:layout_marginTop="10dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.github.mikephil.charting.charts.ScatterChart
+                        android:id="@+id/clusterChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/insight_chart_height"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <Spinner
+                        android:id="@+id/similarSource"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="8dp" />
+
+                    <LinearLayout
+                        android:id="@+id/similarList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:orientation="vertical" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.aigooz.encyclopediaapp.chart.TrackedHorizontalBarChart
+                        android:id="@+id/structureChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/insight_chart_height"
+                        android:layout_marginTop="8dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Widget.Encyclopedia.InsightCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <include
+                        layout="@layout/view_insight_card_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <com.github.mikephil.charting.charts.RadarChart
+                        android:id="@+id/radarChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/insight_chart_height"
+                        android:layout_marginTop="8dp" />
+
+                    <LinearLayout
+                        android:id="@+id/radarLegend"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
 
         <LinearLayout
@@ -675,13 +835,20 @@
             android:orientation="vertical"
             android:visibility="gone">
 
+            <include
+                layout="@layout/view_insight_section_header"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
             <TextView
                 android:id="@+id/weiboSummary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="10dp"
+                android:background="@color/insight_surface_alt"
+                android:padding="12dp"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
+                android:textSize="11sp" />
 
             <LinearLayout
                 android:id="@+id/weiboList"

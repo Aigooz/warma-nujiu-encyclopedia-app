@@ -33,6 +33,17 @@
     <color name="chart_rose">#F765A3</color>
     <color name="chart_lime">#9EE493</color>
     <color name="chart_lavender">#D7C4FF</color>
+    <!-- 数据洞察页：深色驾驶舱头部，在浅色与深色外观下都保持同一视觉重心。 -->
+    <color name="insight_hero_text">#F7FAFC</color>
+    <color name="insight_hero_muted">#B8C5D1</color>
+    <color name="insight_hero_chip">#33FFFFFF</color>
+    <color name="insight_hero_line">#22FFFFFF</color>
+    <!-- 横向条形图底轨，给手机端补出网页端的层次感。 -->
+    <color name="chart_track">#14000000</color>
+    <color name="chart_marker_bg">#F21A2228</color>
+    <color name="insight_surface_alt">#EFF5F6</color>
+    <color name="insight_metric_bg">#EEF1F4</color>
+    <color name="insight_card_border">#1A59636A</color>
     <!-- 热力图空格子底色：略深于卡片白底，才能看出网格结构。 -->
     <color name="heatmap_empty">#E7ECF0</color>
     <!-- 微博模块：配图占位与楼中楼底纹。 -->

@@ -46,6 +46,9 @@ import com.google.android.material.chip.ChipGroup;
 
 import com.aigooz.encyclopediaapp.chart.ChartPalette;
 import com.aigooz.encyclopediaapp.chart.ChartStyler;
+import com.aigooz.encyclopediaapp.chart.FlowChartView;
+import com.aigooz.encyclopediaapp.chart.SunburstChartView;
+import com.aigooz.encyclopediaapp.chart.TreemapChartView;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -91,6 +94,14 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
     private com.github.mikephil.charting.charts.LineChart cumulativeChart;
     private com.github.mikephil.charting.charts.RadarChart radarChart;
     private LinearLayout radarLegend;
+    private SunburstChartView sunburstChart;
+    private TreemapChartView treemapChart;
+    private FlowChartView flowChart;
+    private TextView heroDataStatus;
+    private TextView heroVideoCount;
+    private TextView heroViewCount;
+    private TextView heroLinesCount;
+    private TextView insightSelection;
     private View sectionWeibo;
     private TextView weiboSummary;
     private LinearLayout weiboList;
@@ -103,6 +114,9 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
     private String metric = "view";
     private String section = "ranking";
     private String selectedSimilar = "";
+    private final Map<String, TextView> cardMetrics = new HashMap<>();
+    private DataModels.Dataset renderedDataset;
+    private boolean renderPending;
 
     @Override public void onCreate(@Nullable Bundle state) {
         super.onCreate(state);
@@ -128,6 +142,7 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         bindViews(view);
+        bindCardHeaders(view);
         rankList.setLayoutManager(new LinearLayoutManager(requireContext()));
         rankList.setNestedScrollingEnabled(false);
         setupRankChart();
@@ -175,9 +190,108 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
         cumulativeChart = view.findViewById(R.id.cumulativeChart);
         radarChart = view.findViewById(R.id.radarChart);
         radarLegend = view.findViewById(R.id.radarLegend);
+        sunburstChart = view.findViewById(R.id.sunburstChart);
+        treemapChart = view.findViewById(R.id.treemapChart);
+        flowChart = view.findViewById(R.id.flowChart);
+        heroDataStatus = view.findViewById(R.id.heroDataStatus);
+        heroVideoCount = view.findViewById(R.id.heroVideoCount);
+        heroViewCount = view.findViewById(R.id.heroViewCount);
+        heroLinesCount = view.findViewById(R.id.heroLinesCount);
+        insightSelection = view.findViewById(R.id.insightSelection);
         sectionWeibo = view.findViewById(R.id.sectionWeibo);
         weiboSummary = view.findViewById(R.id.weiboSummary);
         weiboList = view.findViewById(R.id.weiboList);
+    }
+
+    /** 卡片标题是布局里的静态内容，但右侧指标会随筛选变化。 */
+    private void bindCardHeaders(View root) {
+        cardMetrics.clear();
+        String[] titles = {
+                "Top 10 内容", "年度投稿与累计增长", "发布时钟", "星期更新节奏",
+                "月度投稿分布", "投稿间隔分层", "字幕规模累积", "荣誉里程碑",
+                "时长 × 点赞率", "发布时段 × 星期热力", "最近一年投稿日历",
+                "标签关键词云", "标签关联 · PMI", "互动构成", "年度播放趋势",
+                "类型播放贡献", "播放量 × 点赞率", "账号 × 内容类型",
+                "类型主题面积", "创作流向", "内容特征聚类", "相似内容检索",
+                "类型 × 年代结构", "类型形态雷达"
+        };
+        String[] metricLabels = {
+                "峰值", "年度数", "高峰", "最活跃", "峰值", "平均", "总量",
+                "荣誉视频", "最佳区间", "高峰时段", "投稿日", "高频", "共现",
+                "总量", "累计", "头部类型", "点赞率", "分支", "类型数",
+                "流向", "群体", "候选", "组合", "类型"
+        };
+        String[] descriptions = {
+                "按当前指标排序，点按条形可直接打开视频。",
+                "纵览每年投稿量与累计内容规模。",
+                "一天中的发布落点，突出创作者的发布时间偏好。",
+                "一周内的高频更新日与节奏起伏。",
+                "全年十二个月的投稿热度分布。",
+                "相邻投稿之间隔了多久，快速识别稳定更新期。",
+                "字幕行与字符规模随时间累积的变化。",
+                "获得站内收录与榜单认可的代表作品。",
+                "不同视频时长对应的平均点赞率。",
+                "发布小时与星期交叉后的活跃热区。",
+                "最近一年每天是否有投稿，空白同样有信息。",
+                "高频标签与出现次数，点按可检索相关视频。",
+                "标签共同出现强度，颜色越亮关联越强。",
+                "点赞、投币、收藏等互动量的结构占比。",
+                "每年播放量，观察内容影响力的时间分布。",
+                "不同内容类型贡献的播放量排名。",
+                "横轴为播放量，纵轴为点赞率，点按查看具体值。",
+                "第一圈是账号、第二圈是内容类型，点按任意扇区聚焦。",
+                "按类型体量铺开主题面积，点按高亮查看。",
+                "账号、内容类型与年代之间的投稿流向。",
+                "依据播放、点赞、互动、字幕密度聚成内容群体。",
+                "选择一条视频，寻找标签与主题最接近的内容。",
+                "前八组「类型 × 五年代」组合的投稿规模。",
+                "五个内容类型在字幕、播放与多样性上的形态差异。"
+        };
+        List<View> headingViews = collectViews(root, R.id.cardHeading);
+        List<View> subheadingViews = collectViews(root, R.id.cardSubheading);
+        List<View> metricViews = collectViews(root, R.id.cardMetric);
+        for (int i = 0; i < headingViews.size() && i < titles.length; i++) {
+            ((TextView) headingViews.get(i)).setText(titles[i]);
+            if (i < metricViews.size()) {
+                TextView metricView = (TextView) metricViews.get(i);
+                metricView.setText(metricLabels[i]);
+                cardMetrics.put(titles[i], metricView);
+            }
+            if (i < subheadingViews.size()) ((TextView) subheadingViews.get(i)).setText(descriptions[i]);
+        }
+        String[][] sections = {
+                {"RANKING / 01", "内容排名", "把全站内容按单项指标重新排序，再向下展开关键结论。"},
+                {"DIGEST / 02", "关键结论", "把分散在节奏、结构与互动里的信号压缩成可读的结论。"},
+                {"TIMELINE / 03", "创作节奏", "从时间到日历，看更新频率、峰值时段与长期积累。"},
+                {"SEMANTICS / 04", "主题语义", "从标签共现与关联强度，理解内容真正围绕什么展开。"},
+                {"ENGAGEMENT / 05", "互动热度", "播放、点赞、收藏与评论共同决定一条内容的影响力。"},
+                {"STRUCTURE / 06", "深度结构", "把内容拆成账号、类型、年代与特征群体，观察分布和流向。"},
+                {"ARCHIVE / 07", "微博归档", "站外动态与评论的本地快照，离线也能继续读。"}
+        };
+        List<View> eyebrowViews = collectViews(root, R.id.sectionEyebrow);
+        List<View> sectionHeadingViews = collectViews(root, R.id.sectionHeading);
+        List<View> sectionSubheadingViews = collectViews(root, R.id.sectionSubheading);
+        for (int i = 0; i < eyebrowViews.size() && i < sections.length; i++) {
+            ((TextView) eyebrowViews.get(i)).setText(sections[i][0]);
+            if (i < sectionHeadingViews.size()) ((TextView) sectionHeadingViews.get(i)).setText(sections[i][1]);
+            if (i < sectionSubheadingViews.size()) ((TextView) sectionSubheadingViews.get(i)).setText(sections[i][2]);
+        }
+    }
+
+    private List<View> collectViews(View view, int id) {
+        List<View> views = new ArrayList<>();
+        collectViews(view, id, views);
+        return views;
+    }
+
+    private void collectViews(View view, int id, List<View> output) {
+        if (view.getId() == id) output.add(view);
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                collectViews(group.getChildAt(i), id, output);
+            }
+        }
     }
 
     private void setupSections() {
@@ -191,6 +305,8 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
             else if (checkedId == R.id.sectionWeiboButton) section = "weibo";
             else if (checkedId == R.id.sectionDeepButton) section = "deep";
             showSection();
+            // 页面首次绑定控件时还没有数据，稍后的 render() 会绘制默认分区。
+            if (renderedDataset != null) render();
         });
         toggle.check("rhythm".equals(section) ? R.id.sectionRhythmButton : "tags".equals(section)
                 ? R.id.sectionTagButton : "heat".equals(section) ? R.id.sectionHeatButton
@@ -249,33 +365,12 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
         setupHonorChart();
         setupClusterChart();
         setupEngageChart();
-        setupScatterChart(engageScatterChart);
+        ChartStyler.scatter(engageScatterChart, requireContext());
         ChartStyler.horizontalBar(typeViewsChart, requireContext());
         ChartStyler.horizontalBar(structureChart, requireContext());
         ChartStyler.bar(yearViewsChart, requireContext());
         ChartStyler.line(cumulativeChart, requireContext());
         ChartStyler.radar(radarChart, requireContext());
-        enableValueSelection(clockChart);
-        enableValueSelection(weekdayChart);
-        enableValueSelection(monthChart);
-        enableValueSelection(durationChart);
-        enableValueSelection(yearViewsChart);
-        enableValueSelection(annualChart);
-        enableValueSelection(honorChart);
-        enableValueSelection(engageChart);
-    }
-
-    private void enableValueSelection(com.github.mikephil.charting.charts.Chart<?> chart) {
-        chart.setTouchEnabled(true);
-        chart.setOnChartValueSelectedListener(new com.github.mikephil.charting.listener.OnChartValueSelectedListener() {
-            @Override public void onValueSelected(Entry entry, com.github.mikephil.charting.highlight.Highlight highlight) {
-                String label = entry instanceof PieEntry ? ((PieEntry) entry).getLabel() : "";
-                if (chart instanceof com.github.mikephil.charting.charts.BarLineChartBase)
-                    label = ((com.github.mikephil.charting.charts.BarLineChartBase<?>) chart).getXAxis().getValueFormatter().getFormattedValue(entry.getX());
-                android.widget.Toast.makeText(requireContext(), label + " · " + UiUtils.number(requireContext(), entry.getY()), android.widget.Toast.LENGTH_SHORT).show();
-            }
-            @Override public void onNothingSelected() {}
-        });
     }
 
     private void setupAnnualChart() {
@@ -314,24 +409,12 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
     }
 
     private void setupClusterChart() {
-        clusterChart.getDescription().setEnabled(false);
-        clusterChart.setDrawGridBackground(false);
-        clusterChart.setPinchZoom(true);
-        clusterChart.setScaleEnabled(true);
-        clusterChart.getAxisRight().setEnabled(false);
-        clusterChart.getAxisLeft().setDrawGridLines(true);
-        clusterChart.getAxisLeft().setGridColor(ContextCompat.getColor(requireContext(), R.color.chart_grid));
-        clusterChart.getAxisLeft().setTextColor(axisColor());
-        clusterChart.getAxisLeft().setTextSize(10f);
-        clusterChart.getXAxis().setPosition(XAxis.XAxisPosition.BOTTOM);
-        clusterChart.getXAxis().setDrawGridLines(true);
-        clusterChart.getXAxis().setGridColor(ContextCompat.getColor(requireContext(), R.color.chart_grid));
-        clusterChart.getXAxis().setTextColor(axisColor());
-        clusterChart.getXAxis().setTextSize(10f);
+        ChartStyler.scatter(clusterChart, requireContext());
         clusterChart.getLegend().setEnabled(true);
         clusterChart.getLegend().setHorizontalAlignment(Legend.LegendHorizontalAlignment.CENTER);
+        clusterChart.getLegend().setOrientation(Legend.LegendOrientation.HORIZONTAL);
         clusterChart.getLegend().setTextColor(axisColor());
-        clusterChart.getLegend().setTextSize(11f);
+        clusterChart.getLegend().setTextSize(9f);
         clusterChart.getLegend().setWordWrapEnabled(true);
     }
 
@@ -373,13 +456,25 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
 
     @Override
     public void onDataChanged() {
-        if (getView() != null) render();
+        if (getView() == null) return;
+        if (isResumed() && !isHidden()) render();
+        else renderPending = true;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (renderPending) {
+            renderPending = false;
+            render();
+        }
     }
 
     @Override
     public void onDestroyView() {
         DataRepository.get().removeListener(this);
         rankAdapter = null;
+        renderPending = false;
         super.onDestroyView();
     }
 
@@ -387,33 +482,77 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
         DataModels.Dataset dataset = DataRepository.get().current();
         if (getView() == null) return;
         if (dataset == null || dataset.site != MainActivity.currentSite() || dataset.data == null) {
-            ((TextView) requireView().findViewById(R.id.insightSelection)).setText("正在读取分析数据…");
+            insightSelection.setText("正在读取分析数据…");
             DataModels.RawData empty = new DataModels.RawData();
             dataset = new DataModels.Dataset(MainActivity.currentSite(), empty, java.util.Collections.emptyList(), true);
         }
         dataset = selectedDataset(dataset);
-        ((TextView) requireView().findViewById(R.id.insightSelection)).setText(
-                ((MainActivity) requireActivity()).filter().summary() + " · " + dataset.data.videos.size() + " 个视频");
-        requireView().findViewById(R.id.insightSelection).setOnClickListener(v -> ((MainActivity) requireActivity()).showFilters());
-        renderRanking(dataset);
-        renderInsights(dataset);
-        renderAnnual(dataset);
-        renderClock(dataset);
-        renderWeekday(dataset);
-        renderMonth(dataset);
-        renderGapBands(dataset);
-        renderCumulative(dataset);
-        renderPubWeekdayHeatmap(dataset);
-        renderCalendarHeatmap(dataset);
-        renderHonors(dataset);
-        renderDuration(dataset);
-        renderHeat(dataset);
-        renderWeibo(dataset);
-        renderTags(dataset);
-        renderClusters(dataset);
-        renderStructure(dataset);
-        renderRadar(dataset);
-        renderSimilar(dataset);
+        renderedDataset = dataset;
+        updateHero(dataset);
+        insightSelection.setText("筛选范围  " + ((MainActivity) requireActivity()).filter().summary());
+        insightSelection.setOnClickListener(v -> ((MainActivity) requireActivity()).showFilters());
+        renderActiveSection(dataset);
+    }
+
+    /**
+     * 只构建当前可见分区。旧实现会在打开榜单时同步创建另外五个隐藏分区的
+     * 二十多个图表与微博卡片，在手机模拟器上会造成数十秒白屏。
+     */
+    private void renderActiveSection(DataModels.Dataset dataset) {
+        switch (section) {
+            case "rhythm":
+                renderAnnual(dataset);
+                renderClock(dataset);
+                renderWeekday(dataset);
+                renderMonth(dataset);
+                renderGapBands(dataset);
+                renderCumulative(dataset);
+                renderPubWeekdayHeatmap(dataset);
+                renderCalendarHeatmap(dataset);
+                renderHonors(dataset);
+                renderDuration(dataset);
+                break;
+            case "tags":
+                renderTags(dataset);
+                break;
+            case "heat":
+                renderHeat(dataset);
+                break;
+            case "weibo":
+                renderWeibo(dataset);
+                break;
+            case "deep":
+                renderClusters(dataset);
+                renderStructure(dataset);
+                renderRadar(dataset);
+                renderSimilar(dataset);
+                renderDeepStructure(dataset);
+                break;
+            default:
+                renderRanking(dataset);
+                renderInsights(dataset);
+                break;
+        }
+    }
+
+    private void updateHero(DataModels.Dataset dataset) {
+        int count = dataset.data.videos.size();
+        double views = 0;
+        long lines = 0;
+        for (DataModels.Video video : dataset.data.videos) {
+            views += video.view;
+            lines += video.sub_lines;
+        }
+        heroVideoCount.setText(String.valueOf(count));
+        heroViewCount.setText(UiUtils.number(requireContext(), views));
+        heroLinesCount.setText(UiUtils.number(requireContext(), lines));
+        DataRepository repository = DataRepository.get();
+        boolean loading = repository.isLoading(dataset.site);
+        String status = dataset.fromCache ? "本地归档" : "已同步";
+        if (loading) status += " · 更新中";
+        String error = repository.error(dataset.site);
+        if (error != null && !error.isEmpty()) status = "离线可用";
+        heroDataStatus.setText(dataset.site.title.replace("百科", "") + " · " + status);
     }
 
     private DataModels.Dataset selectedDataset(DataModels.Dataset source) {
@@ -434,6 +573,8 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
         List<DataModels.Video> sorted = new ArrayList<>(dataset.data.videos);
         sorted.sort((a, b) -> Double.compare(b.metric(metric), a.metric(metric)));
         List<DataModels.Video> top = sorted.subList(0, Math.min(10, sorted.size()));
+        setCardMetric("Top 10 内容", top.isEmpty() ? "暂无"
+                : UiUtils.number(requireContext(), top.get(0).metric(metric)));
         // 复用同一个适配器实例，保留 ViewHolder 复用池与滚动位置（旧实现每次新建适配器）。
         if (rankAdapter == null) {
             rankAdapter = new RankingAdapter(requireContext(), new ArrayList<>(), metric,
@@ -447,12 +588,13 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
         for (int i = top.size() - 1; i >= 0; i--) {
             DataModels.Video video = top.get(i);
             entries.add(new BarEntry(labels.size(), (float) video.metric(metric), video.bvid));
-            labels.add("#" + (i + 1));
+            labels.add("#" + (i + 1) + "  " + UiUtils.number(requireContext(), video.metric(metric)));
         }
         BarDataSet set = new BarDataSet(entries, "榜值");
         ChartStyler.horizontalGradient(set, requireContext(), 1);
         set.setDrawValues(false);
         rankChart.getXAxis().setValueFormatter(new IndexAxisValueFormatter(labels));
+        rankChart.getXAxis().setTextSize(9f);
         rankChart.getXAxis().setLabelCount(Math.max(2, labels.size()), false);
         if (entries.isEmpty()) { rankChart.clear(); rankChart.setNoDataText("暂无符合条件的视频"); return; }
         rankChart.setData(new BarData(set));
@@ -481,9 +623,6 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
             interaction += video.interactionRate();
         }
         int count = data.videos.size();
-        addInsight(insightContainer, "平均互动率", count == 0 ? "暂无数据" : String.format(java.util.Locale.CHINA, "%.2f%%", interaction / count));
-        addInsight(insightContainer, "可阅读字幕覆盖",
-                (int) data.videos.stream().filter(v -> v.subtitle_available_lines > 0).count() + " / " + count + " 个视频");
         long gap = 0; int intervals = 0;
         for (List<LocalDate> accountDates : dates.values()) {
             java.util.Collections.sort(accountDates);
@@ -491,13 +630,66 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
                 gap += java.time.temporal.ChronoUnit.DAYS.between(accountDates.get(i - 1), accountDates.get(i)); intervals++;
             }
         }
-        addInsight(insightContainer, "平均更新间隔（同账号）", intervals == 0 ? "暂无足够投稿" : String.format(java.util.Locale.CHINA, "%.1f 天", gap / (double) intervals));
-        addInsight(insightContainer, "最常见类型", maxEntry(types));
-        addInsight(insightContainer, "账号分布", mapToText(accounts));
-        addInsight(insightContainer, "高频标签", maxEntry(tags));
-        addInsight(insightContainer, "最活跃星期", weekdayName(maxNumericKey(weekdays)));
-        addInsight(insightContainer, "最强弹幕梗", data.top_memes.isEmpty() ? "暂无"
-                : data.top_memes.get(0).content + " · " + (int) data.top_memes.get(0).count + " 次");
+        String[][] facts = {
+                {"平均互动率", count == 0 ? "暂无数据"
+                        : String.format(java.util.Locale.CHINA, "%.2f%%", interaction / count)},
+                {"可阅读字幕覆盖", (int) data.videos.stream()
+                        .filter(v -> v.subtitle_available_lines > 0).count() + " / " + count},
+                {"平均更新间隔", intervals == 0 ? "暂无足够投稿"
+                        : String.format(java.util.Locale.CHINA, "%.1f 天", gap / (double) intervals)},
+                {"最常见类型", maxEntry(types)},
+                {"账号分布", mapToText(accounts)},
+                {"高频标签", maxEntry(tags)},
+                {"最活跃星期", weekdayName(maxNumericKey(weekdays))},
+                {"最强弹幕梗", data.top_memes.isEmpty() ? "暂无"
+                        : data.top_memes.get(0).content + " · " + (int) data.top_memes.get(0).count + " 次"}
+        };
+        for (int i = 0; i < facts.length; i += 2) {
+            addKpiRow(insightContainer, facts[i], i + 1 < facts.length ? facts[i + 1] : null);
+        }
+        setCardMetric("账号 × 内容类型", accounts.size() + " 账号 · " + types.size() + " 类型");
+        setCardMetric("类型主题面积", types.size() + " 类型");
+        setCardMetric("内容特征聚类", "4 个群体");
+    }
+
+    /** 两条一组的结论卡，比整列大卡更适合手机端的短信息。 */
+    private void addKpiRow(LinearLayout container, String[] left, String[] right) {
+        if (container == null) return;
+        LinearLayout row = new LinearLayout(requireContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        int gap = (int) (8 * getResources().getDisplayMetrics().density);
+        if (container.getChildCount() > 0) rowParams.topMargin = gap;
+        row.setLayoutParams(rowParams);
+        addKpiCard(row, left);
+        if (right != null) {
+            View spacer = new View(requireContext());
+            row.addView(spacer, new LinearLayout.LayoutParams(gap, 1));
+            addKpiCard(row, right);
+        }
+        container.addView(row);
+    }
+
+    private void addKpiCard(LinearLayout row, String[] data) {
+        View card = LayoutInflater.from(requireContext())
+                .inflate(R.layout.item_insight_kpi, row, false);
+        ((TextView) card.findViewById(R.id.title)).setText(data[0]);
+        ((TextView) card.findViewById(R.id.body)).setText(data[1]);
+        if (row.getChildCount() == 0) {
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+            card.setLayoutParams(params);
+        } else {
+            card.setLayoutParams(new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        }
+        row.addView(card);
+    }
+
+    private void setCardMetric(String title, String value) {
+        TextView metric = cardMetrics.get(title);
+        if (metric != null && value != null && !value.trim().isEmpty()) metric.setText(value);
     }
 
     private void renderAnnual(DataModels.Dataset dataset) {
@@ -511,13 +703,17 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
         List<String> labels = new ArrayList<>();
         int cumulative = 0;
         int index = 0;
+        Map.Entry<Integer, Integer> peak = null;
         for (Map.Entry<Integer, Integer> entry : yearly.entrySet()) {
             cumulative += entry.getValue();
             bars.add(new BarEntry(index, entry.getValue()));
             line.add(new Entry(index, cumulative));
             labels.add(String.valueOf(entry.getKey()));
+            if (peak == null || entry.getValue() > peak.getValue()) peak = entry;
             index++;
         }
+        setCardMetric("年度投稿与累计增长", peak == null ? "暂无"
+                : peak.getKey() + " · " + peak.getValue());
         if (bars.isEmpty()) { annualChart.clear(); annualChart.setNoDataText("暂无投稿数据"); return; }
         BarDataSet barSet = new BarDataSet(bars, "年度投稿");
         ChartStyler.verticalGradient(barSet, requireContext(), 2);
@@ -556,6 +752,10 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
             entries.add(new BarEntry(i, hours[i]));
             labels.add(String.valueOf(i));
         }
+        int peakHour = maxIndex(hours);
+        setCardMetric("发布时钟", peakHour < 0 ? "暂无"
+                : String.format(java.util.Locale.CHINA, "%02d:00 · %d 条", peakHour,
+                hours[peakHour]));
         BarDataSet set = new BarDataSet(entries, "发布数量");
         ChartStyler.verticalGradient(set, requireContext(), 2);
         set.setDrawValues(false);
@@ -578,6 +778,9 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
             entries.add(new BarEntry(i, weekdays[i]));
             labels.add(names[i]);
         }
+        int peakDay = maxIndex(weekdays);
+        setCardMetric("星期更新节奏", peakDay < 0 ? "暂无"
+                : names[peakDay] + " · " + weekdays[peakDay] + " 条");
         BarDataSet set = new BarDataSet(entries, "更新数量");
         ChartStyler.verticalGradient(set, requireContext(), 1);
         set.setDrawValues(false);
@@ -600,6 +803,9 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
             entries.add(new BarEntry(i, months[i]));
             labels.add((i + 1) + "月");
         }
+        int peakMonth = maxIndex(months);
+        setCardMetric("月度投稿分布", peakMonth < 0 ? "暂无"
+                : (peakMonth + 1) + " 月 · " + months[peakMonth] + " 条");
         BarDataSet set = new BarDataSet(entries, "投稿数量");
         ChartStyler.verticalGradient(set, requireContext(), 2);
         set.setDrawValues(false);
@@ -633,11 +839,15 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
         List<BarEntry> entries = new ArrayList<>();
         List<String> labels = new ArrayList<>();
         int index = 0;
+        Map.Entry<String, Integer> peakBand = null;
         for (Map.Entry<String, Integer> entry : bands.entrySet()) {
             entries.add(new BarEntry(index, entry.getValue()));
             labels.add(entry.getKey() + "  " + entry.getValue());
+            if (peakBand == null || entry.getValue() > peakBand.getValue()) peakBand = entry;
             index++;
         }
+        setCardMetric("投稿间隔分层", peakBand == null ? "暂无"
+                : peakBand.getKey() + " · " + peakBand.getValue() + " 次");
         BarDataSet set = new BarDataSet(entries, "间隔数量");
         ChartStyler.horizontalGradient(set, requireContext(), 3);
         set.setDrawValues(false);
@@ -662,11 +872,19 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
         }
         List<BarEntry> entries = new ArrayList<>();
         List<String> labels = new ArrayList<>();
+        int bestBucket = -1;
+        double bestRate = -1;
         for (int i = 0; i < names.length; i++) {
             double average = counts[i] == 0 ? 0 : likeRate[i] / counts[i] * 100;
             entries.add(new BarEntry(i, (float) average));
             labels.add(names[i] + " · " + counts[i]);
+            if (average > bestRate) {
+                bestRate = average;
+                bestBucket = i;
+            }
         }
+        setCardMetric("时长 × 点赞率", bestBucket < 0 ? "暂无"
+                : names[bestBucket] + " · " + UiUtils.percent(bestRate));
         BarDataSet set = new BarDataSet(entries, "平均点赞率");
         ChartStyler.verticalGradient(set, requireContext(), 0);
         set.setDrawValues(false);
@@ -701,6 +919,7 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
             chars.add(new Entry(index, (float) totalChars));
             index++;
         }
+        setCardMetric("字幕规模累积", UiUtils.number(requireContext(), totalLines) + " 行");
         LineDataSet lineSet = new LineDataSet(lines, "累计字幕行");
         lineSet.setColor(ChartPalette.color(requireContext(), 3));
         lineSet.setLineWidth(2.6f);
@@ -758,8 +977,14 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
         }
         List<Map.Entry<String, List<DataModels.Video>>> ranked = new ArrayList<>(byType.entrySet());
         ranked.sort((a, b) -> Integer.compare(b.getValue().size(), a.getValue().size()));
-        if (ranked.size() < 2) { radarChart.clear(); radarChart.setNoDataText("暂无足够的类型数据"); return; }
+        if (ranked.size() < 2) {
+            radarChart.clear();
+            radarChart.setNoDataText("暂无足够的类型数据");
+            setCardMetric("类型形态雷达", "暂无");
+            return;
+        }
         ranked = ranked.subList(0, Math.min(5, ranked.size()));
+        setCardMetric("类型形态雷达", ranked.size() + " 类型 · 5 维度");
 
         // 五个维度的分母分别归一化，否则量纲差距过大时雷达图会被单维拉扁。
         double maxLines = 0, maxChars = 0, maxCount = 0;
@@ -868,6 +1093,18 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
             }
         }
         String[] rows = {"周一", "周二", "周三", "周四", "周五", "周六", "周日"};
+        int bestHour = -1;
+        int bestCount = -1;
+        for (int hour = 0; hour < 24; hour++) {
+            int count = 0;
+            for (int row = 0; row < 7; row++) count += grid[row][hour];
+            if (count > bestCount) {
+                bestCount = count;
+                bestHour = hour;
+            }
+        }
+        setCardMetric("发布时段 × 星期热力", bestHour < 0 ? "暂无"
+                : String.format(java.util.Locale.CHINA, "%02d:00 · %d 条", bestHour, bestCount));
         String[] columns = new String[24];
         boolean[] visible = new boolean[24];
         for (int i = 0; i < 24; i++) {
@@ -898,8 +1135,10 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
         }
         if (latest == null) {
             calendarHeatmap.setData(new ArrayList<>(), new String[0], new String[0]);
+            setCardMetric("最近一年投稿日历", "暂无");
             return;
         }
+        setCardMetric("最近一年投稿日历", latest + " · " + counts.size() + " 天");
         LocalDate start = latest.minusDays(363);
         // 对齐到周一起始，避免第一列只有半截。
         start = start.minusDays(start.getDayOfWeek().getValue() - 1L);
@@ -945,6 +1184,7 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
         engageLegend.removeAllViews();
         double total = 0;
         for (double value : sums) total += value;
+        setCardMetric("互动构成", UiUtils.number(requireContext(), total));
         int colorIndex = 0;
         for (int i = 0; i < names.length; i++) {
             pieEntries.add(new PieEntry((float) sums[i], names[i]));
@@ -999,6 +1239,9 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
         yearViewsChart.getXAxis().setLabelCount(axisLabelCount(Math.min(8, Math.max(2, yearLabels.size()))), false);
         yearViewsChart.setData(new BarData(yearSet));
         yearViewsChart.invalidate();
+        double totalViews = 0;
+        for (double value : yearViews.values()) totalViews += value;
+        setCardMetric("年度播放趋势", UiUtils.number(requireContext(), totalViews));
 
         // 类型播放贡献
         Map<String, Double> typeViews = new LinkedHashMap<>();
@@ -1024,6 +1267,9 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
         typeViewsChart.getAxisLeft().setValueFormatter(numberFormatter());
         typeViewsChart.setData(new BarData(typeSet));
         typeViewsChart.invalidate();
+        setCardMetric("类型播放贡献", rankedTypes.isEmpty() ? "暂无"
+                : rankedTypes.get(0).getKey() + " · "
+                + UiUtils.number(requireContext(), rankedTypes.get(0).getValue()));
 
         // 播放量 × 点赞率散点（横轴为对数播放量，纵轴为点赞率）
         List<Entry> points = new ArrayList<>();
@@ -1055,6 +1301,7 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
             });
             engageScatterChart.setData(scatterData);
             engageScatterChart.invalidate();
+            setCardMetric("播放量 × 点赞率", points.size() + " 个样本");
         }
     }
 
@@ -1062,7 +1309,9 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
         honorLegend.removeAllViews();
         honorTimeline.removeAllViews();
         Map<String, Integer> honors = new LinkedHashMap<>();
+        int honoredVideos = 0;
         for (DataModels.Video video : dataset.data.videos) {
+            if (!video.honors.isEmpty()) honoredVideos++;
             for (DataModels.Honor honor : video.honors) {
                 String label = honor.desc == null ? "站内荣誉" : honor.desc;
                 if (label.contains("排行榜")) label = "全站排行榜";
@@ -1071,6 +1320,7 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
                 honors.put(label, honors.getOrDefault(label, 0) + 1);
             }
         }
+        setCardMetric("荣誉里程碑", honoredVideos + " 条视频");
         // 荣誉时间线：按时间顺序列出最近获得站内认可的视频（对应网页端里程碑时间线）。
         List<DataModels.Video> withHonors = new ArrayList<>();
         for (DataModels.Video video : dataset.data.videos) {
@@ -1134,7 +1384,12 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
             }
         }
         List<Map.Entry<String, Integer>> ranked = rank(tags);
-        if (ranked.isEmpty()) return;
+        if (ranked.isEmpty()) {
+            setCardMetric("标签关键词云", "暂无");
+            setCardMetric("标签关联 · PMI", "暂无");
+            return;
+        }
+        setCardMetric("标签关键词云", ranked.get(0).getKey() + " · " + ranked.get(0).getValue());
         int max = ranked.get(0).getValue();
         int min = ranked.get(Math.min(ranked.size() - 1, 24)).getValue();
         for (int i = 0; i < Math.min(ranked.size(), 32); i++) {
@@ -1233,6 +1488,8 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
         Map<String, Integer> tagCounts = tags(dataset);
         List<Map.Entry<String, Integer>> ranked = rank(co);
         int shown = 0;
+        Map.Entry<String, Integer> bestPair = null;
+        double bestPmi = -Double.MAX_VALUE;
         for (Map.Entry<String, Integer> entry : ranked) {
             if (entry.getValue() < 2 || shown >= 8) break;
             String[] parts = entry.getKey().split("\u0000");
@@ -1242,13 +1499,29 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
             double pmi = Math.log(pab / Math.max(1e-12, pa * pb)) / Math.log(2);
             addInsight(tagAffinityContainer, parts[0] + " × " + parts[1],
                     "共现 " + entry.getValue() + " 次 · PMI " + String.format(java.util.Locale.CHINA, "%.2f", pmi));
+            if (pmi > bestPmi) {
+                bestPmi = pmi;
+                bestPair = entry;
+            }
             shown++;
+        }
+        if (bestPair != null) {
+            String[] parts = bestPair.getKey().split("\u0000");
+            setCardMetric("标签关联 · PMI", parts[0] + " × " + parts[1]
+                    + " · " + String.format(java.util.Locale.CHINA, "%.2f", bestPmi));
+        } else {
+            setCardMetric("标签关联 · PMI", "暂无共现");
         }
     }
 
     private void renderClusters(DataModels.Dataset dataset) {
         List<DataModels.Video> videos = dataset.data.videos;
-        if (videos.isEmpty()) { clusterChart.clear(); clusterChart.setNoDataText("暂无符合条件的视频"); return; }
+        if (videos.isEmpty()) {
+            clusterChart.clear();
+            clusterChart.setNoDataText("暂无符合条件的视频");
+            setCardMetric("内容特征聚类", "暂无");
+            return;
+        }
         double[][] raw = new double[videos.size()][5];
         for (int i = 0; i < videos.size(); i++) {
             DataModels.Video video = videos.get(i);
@@ -1288,6 +1561,146 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
         clusterChart.getAxisLeft().resetAxisMaximum();
         clusterChart.setData(data);
         clusterChart.invalidate();
+        setCardMetric("内容特征聚类", Math.min(4, videos.size()) + " 群体 · " + videos.size() + " 条");
+    }
+
+    /**
+     * 深度结构区：星环、面积与流向图统一用筛选后的内容集构建。
+     *
+     * Sunburst 只展开到「账号 → 类型」两层，第三层年代用中心摘要承接。
+     * 窄屏多出第三圈会增加绘制与辨认成本，但结构信息并没有变多。
+     */
+    private void renderDeepStructure(DataModels.Dataset dataset) {
+        List<DataModels.Video> videos = dataset.data.videos;
+        if (videos.isEmpty()) {
+            sunburstChart.setRoot(null);
+            treemapChart.setData(new ArrayList<>());
+            flowChart.setData(new ArrayList<>(), new ArrayList<>());
+            setCardMetric("账号 × 内容类型", "暂无");
+            setCardMetric("类型主题面积", "暂无");
+            setCardMetric("创作流向", "暂无");
+            return;
+        }
+
+        TreeMap<String, Map<String, Integer>> hierarchy = new TreeMap<>();
+        TreeMap<String, Integer> decadeTotals = new TreeMap<>();
+        Map<String, Integer> typeTotals = new LinkedHashMap<>();
+        for (DataModels.Video video : videos) {
+            String account = cleanLabel(video.account, "未知账号");
+            String type = cleanLabel(video.type, "未标注");
+            String decade = decadeLabel(parseDate(video));
+            hierarchy.computeIfAbsent(account, key -> new TreeMap<>())
+                    .merge(type, 1, Integer::sum);
+            decadeTotals.merge(decade, 1, Integer::sum);
+            typeTotals.merge(type, 1, Integer::sum);
+        }
+
+        // 第一圈是账号，第二圈是内容类型。窄屏额外加第三圈并不增加可读信息，
+        // 年代总量仍通过卡片说明、主题地图与流向图表达。
+        SunburstChartView.Node root = new SunburstChartView.Node("全部内容", videos.size());
+        for (Map.Entry<String, Map<String, Integer>> accountEntry
+                : hierarchy.entrySet()) {
+            int accountValue = 0;
+            for (int value : accountEntry.getValue().values()) accountValue += value;
+            SunburstChartView.Node accountNode =
+                    new SunburstChartView.Node(accountEntry.getKey(), accountValue);
+            for (Map.Entry<String, Integer> typeEntry
+                    : accountEntry.getValue().entrySet()) {
+                SunburstChartView.Node typeNode = new SunburstChartView.Node(
+                        typeEntry.getKey(), typeEntry.getValue());
+                accountNode.children.add(typeNode);
+            }
+            root.children.add(accountNode);
+        }
+        sunburstChart.setRoot(root);
+        setCardMetric("账号 × 内容类型",
+                hierarchy.size() + " 账号 · " + typeTotals.size() + " 类型");
+
+        List<TreemapChartView.Item> treeItems = new ArrayList<>();
+        int typeIndex = 0;
+        for (Map.Entry<String, Integer> entry : rank(typeTotals)) {
+            if (typeIndex >= 9) break;
+            treeItems.add(new TreemapChartView.Item(entry.getKey(), entry.getValue(),
+                    ChartPalette.color(requireContext(), typeIndex++)));
+        }
+        treemapChart.setData(treeItems);
+        setCardMetric("类型主题面积", typeTotals.size() + " 类型");
+
+        buildFlowChart(videos);
+    }
+
+    /**
+     * 流向图只保留体量最大的六类内容，避免手机宽度下中间列节点过多。
+     * 年底仍使用五年区间，与星环图保持一致。
+     */
+    private void buildFlowChart(List<DataModels.Video> videos) {
+        Map<String, Integer> typeCounts = new LinkedHashMap<>();
+        for (DataModels.Video video : videos) {
+            typeCounts.merge(cleanLabel(video.type, "未标注"), 1, Integer::sum);
+        }
+        List<Map.Entry<String, Integer>> topTypes = rank(typeCounts);
+        if (topTypes.size() > 6) topTypes = topTypes.subList(0, 6);
+        Set<String> allowedTypes = new HashSet<>();
+        for (Map.Entry<String, Integer> entry : topTypes) allowedTypes.add(entry.getKey());
+
+        Map<String, String> accountIds = new LinkedHashMap<>();
+        Map<String, String> typeIds = new LinkedHashMap<>();
+        Map<String, String> decadeIds = new LinkedHashMap<>();
+        Map<String, FlowChartView.Node> nodes = new LinkedHashMap<>();
+        Map<String, Float> accountToType = new LinkedHashMap<>();
+        Map<String, Float> typeToDecade = new LinkedHashMap<>();
+        for (DataModels.Video video : videos) {
+            String account = cleanLabel(video.account, "未知账号");
+            String type = cleanLabel(video.type, "未标注");
+            if (!allowedTypes.contains(type)) continue;
+            String decade = decadeLabel(parseDate(video));
+            accountIds.computeIfAbsent(account, value -> "a" + accountIds.size());
+            typeIds.computeIfAbsent(type, value -> "t" + typeIds.size());
+            decadeIds.computeIfAbsent(decade, value -> "d" + decadeIds.size());
+            accountToType.merge(accountIds.get(account) + "\u0000" + typeIds.get(type),
+                    1f, Float::sum);
+            typeToDecade.merge(typeIds.get(type) + "\u0000" + decadeIds.get(decade),
+                    1f, Float::sum);
+        }
+        if (accountToType.isEmpty()) {
+            flowChart.setData(new ArrayList<>(), new ArrayList<>());
+            setCardMetric("创作流向", "暂无");
+            return;
+        }
+        int colorIndex = 0;
+        for (Map.Entry<String, String> entry : accountIds.entrySet()) {
+            nodes.put(entry.getValue(), new FlowChartView.Node(entry.getValue(), entry.getKey(),
+                    0, ChartPalette.color(requireContext(), colorIndex++)));
+        }
+        for (Map.Entry<String, String> entry : typeIds.entrySet()) {
+            nodes.put(entry.getValue(), new FlowChartView.Node(entry.getValue(), entry.getKey(),
+                    1, ChartPalette.color(requireContext(), colorIndex++)));
+        }
+        for (Map.Entry<String, String> entry : decadeIds.entrySet()) {
+            nodes.put(entry.getValue(), new FlowChartView.Node(entry.getValue(), entry.getKey(),
+                    2, ChartPalette.color(requireContext(), colorIndex++)));
+        }
+        List<FlowChartView.Link> links = new ArrayList<>();
+        for (Map.Entry<String, Float> entry : accountToType.entrySet()) {
+            String[] ids = entry.getKey().split("\u0000");
+            links.add(new FlowChartView.Link(ids[0], ids[1], entry.getValue()));
+        }
+        for (Map.Entry<String, Float> entry : typeToDecade.entrySet()) {
+            String[] ids = entry.getKey().split("\u0000");
+            links.add(new FlowChartView.Link(ids[0], ids[1], entry.getValue()));
+        }
+        flowChart.setData(new ArrayList<>(nodes.values()), links);
+        setCardMetric("创作流向", nodes.size() + " 节点 · " + links.size() + " 条路径");
+    }
+
+    private String cleanLabel(String value, String fallback) {
+        return value == null || value.trim().isEmpty() ? fallback : value.trim();
+    }
+
+    private String decadeLabel(LocalDate date) {
+        if (date == null) return "日期未知";
+        int start = date.getYear() / 5 * 5;
+        return start + "–" + (start + 4);
     }
 
     /**
@@ -1495,6 +1908,8 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
         }
         List<Map.Entry<String, Integer>> ranked = new ArrayList<>(structure.entrySet());
         ranked.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
+        setCardMetric("类型 × 年代结构", ranked.isEmpty() ? "暂无"
+                : ranked.size() + " 组合");
         List<BarEntry> entries = new ArrayList<>();
         List<String> labels = new ArrayList<>();
         int shown = 0;
@@ -1535,7 +1950,13 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
                 android.R.layout.simple_spinner_item, titles);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         similarSource.setAdapter(adapter);
-        if (titles.isEmpty()) { similarList.removeAllViews(); selectedSimilar = ""; return; }
+        if (titles.isEmpty()) {
+            similarList.removeAllViews();
+            selectedSimilar = "";
+            setCardMetric("相似内容检索", "暂无");
+            return;
+        }
+        setCardMetric("相似内容检索", titles.size() + " 候选");
         similarSource.setSelection(selectedPosition, false);
         selectedSimilar = videos.get(selectedPosition).bvid;
         renderSimilarItems(dataset, videos.get(selectedPosition));
@@ -1747,6 +2168,18 @@ public class RankingsFragment extends Fragment implements DataRepository.Listene
             }
         }
         return key;
+    }
+
+    private int maxIndex(int[] values) {
+        int index = -1;
+        int best = -1;
+        for (int i = 0; i < values.length; i++) {
+            if (values[i] > best) {
+                best = values[i];
+                index = i;
+            }
+        }
+        return index;
     }
 
     private String weekdayName(int day) {

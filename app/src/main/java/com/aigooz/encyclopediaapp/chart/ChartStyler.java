@@ -16,6 +16,7 @@ import com.github.mikephil.charting.charts.HorizontalBarChart;
 import com.github.mikephil.charting.charts.LineChart;
 import com.github.mikephil.charting.charts.PieChart;
 import com.github.mikephil.charting.charts.RadarChart;
+import com.github.mikephil.charting.charts.ScatterChart;
 import com.github.mikephil.charting.components.Legend;
 import com.github.mikephil.charting.components.XAxis;
 import com.github.mikephil.charting.data.BarDataSet;
@@ -53,6 +54,8 @@ public final class ChartStyler {
         baseAxis(chart, context);
         chart.setRenderer(new RoundedBarChartRenderer(chart, chart.getAnimator(),
                 chart.getViewPortHandler(), 8f, true));
+        chart.getAxisLeft().setDrawLabels(false);
+        chart.getAxisLeft().setDrawGridLines(false);
     }
 
     private static void baseAxis(BarLineChartBase<?> chart, Context context) {
@@ -67,6 +70,7 @@ public final class ChartStyler {
         chart.setExtraOffsets(6f, 8f, 8f, 4f);
         chart.setNoDataText("暂无数据");
         chart.setNoDataTextColor(muted(context));
+        installMarker(chart, context);
 
         chart.getAxisRight().setEnabled(false);
         chart.getAxisLeft().setAxisMinimum(0f);
@@ -107,6 +111,7 @@ public final class ChartStyler {
         chart.setExtraOffsets(4f, 4f, 4f, 4f);
         chart.setNoDataText("暂无数据");
         chart.setNoDataTextColor(muted(context));
+        installMarker(chart, context);
     }
 
     /** 组合图（柱 + 折线）：沿用坐标轴风格，但保留图例。 */
@@ -151,6 +156,35 @@ public final class ChartStyler {
         chart.getXAxis().setDrawLabels(true);
         // 雷达图在窄屏上内置图例会被折成多行、把图形挤扁，改由外部自绘图例承载。
         chart.getLegend().setEnabled(false);
+        installMarker(chart, context);
+    }
+
+    /** 散点图拥有独立坐标轴，但仍沿用同一套网格与提示样式。 */
+    public static void scatter(ScatterChart chart, Context context) {
+        chart.getDescription().setEnabled(false);
+        chart.getLegend().setEnabled(false);
+        chart.setDrawGridBackground(false);
+        chart.setPinchZoom(true);
+        chart.setScaleEnabled(true);
+        chart.setNoDataText("暂无数据");
+        chart.setNoDataTextColor(muted(context));
+        chart.setHighlightPerTapEnabled(true);
+        chart.setExtraOffsets(8f, 10f, 12f, 8f);
+        chart.getAxisRight().setEnabled(false);
+        chart.getAxisLeft().setAxisMinimum(0f);
+        chart.getAxisLeft().setDrawAxisLine(false);
+        chart.getAxisLeft().setGridColor(ContextCompat.getColor(context, R.color.chart_grid));
+        chart.getAxisLeft().setGridLineWidth(1f);
+        chart.getAxisLeft().setTextColor(muted(context));
+        chart.getAxisLeft().setTextSize(10f);
+        chart.getXAxis().setPosition(XAxis.XAxisPosition.BOTTOM);
+        chart.getXAxis().setDrawAxisLine(false);
+        chart.getXAxis().setGridColor(ContextCompat.getColor(context, R.color.chart_grid));
+        chart.getXAxis().setTextColor(muted(context));
+        chart.getXAxis().setTextSize(10f);
+        chart.getXAxis().setAvoidFirstLastClipping(true);
+        chart.getXAxis().setYOffset(4f);
+        installMarker(chart, context);
     }
 
     public static void legend(Chart<?> chart, Context context) {
@@ -196,6 +230,24 @@ public final class ChartStyler {
                 return UiUtils.axisNumber(context, value);
             }
         };
+    }
+
+    /** 柱端数值只用于条目不多的图，避免窄屏柱群里文字相撞。 */
+    public static void showBarValues(BarDataSet set, Context context) {
+        set.setDrawValues(true);
+        set.setValueTextColor(ContextCompat.getColor(context, R.color.text_primary));
+        set.setValueTextSize(9f);
+        set.setValueTypeface(Typeface.DEFAULT_BOLD);
+        set.setValueFormatter(new ValueFormatter() {
+            @Override public String getFormattedValue(float value) {
+                return UiUtils.axisNumber(context, value);
+            }
+        });
+    }
+
+    public static void installMarker(Chart<?> chart, Context context) {
+        chart.setMarker(new InsightMarkerView(context, chart));
+        chart.setHighlightPerTapEnabled(true);
     }
 
     public static int muted(Context context) {

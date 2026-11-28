@@ -32,6 +32,15 @@
     <color name="chart_rose">#FF9CC4</color>
     <color name="chart_lime">#B4F0A8</color>
     <color name="chart_lavender">#E3D6FF</color>
+    <color name="insight_hero_text">#F7FAFC</color>
+    <color name="insight_hero_muted">#B8C5D1</color>
+    <color name="insight_hero_chip">#33FFFFFF</color>
+    <color name="insight_hero_line">#22FFFFFF</color>
+    <color name="chart_track">#1AFFFFFF</color>
+    <color name="chart_marker_bg">#F21A2228</color>
+    <color name="insight_surface_alt">#20282C</color>
+    <color name="insight_metric_bg">#262F34</color>
+    <color name="insight_card_border">#26343A40</color>
     <color name="heatmap_empty">#232A30</color>
     <color name="weibo_image_bg">#232A2E</color>
     <color name="weibo_reply_bg">#1F2C2E</color>
