@@ -7,6 +7,7 @@
       - 限制正文最大宽度，防止单行文字过长影响阅读。
     -->
     <integer name="video_list_columns">2</integer>
+    <integer name="cover_gallery_columns">3</integer>
     <integer name="content_max_width_dp">840</integer>
     <dimen name="chart_height">300dp</dimen>
     <dimen name="chart_height_compact">240dp</dimen>

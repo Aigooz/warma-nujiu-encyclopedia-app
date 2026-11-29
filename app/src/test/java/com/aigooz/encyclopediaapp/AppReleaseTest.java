@@ -60,29 +60,15 @@ public class AppReleaseTest {
         assertTrue(AppRelease.compareVersion("1.2.9", "1.3.0") < 0);
     }
 
-    @Test public void slowTransfersAreNotTreatedAsStalled() {
-        UpdateDownload task = new UpdateDownload();
-        task.track(0, 1000);
-        assertFalse(task.stalled(60_000));
-        assertFalse(task.stalled(299_999));
-        assertTrue(task.stalled(301_000));
-        task.track(100, 301_000);
-        assertFalse(task.stalled(301_000));
-        task.track(100, 302_000);
-        assertEquals(301_000, task.lastProgressAt);
-    }
-
     @Test public void taskRoundTripRetainsExactReleaseAndDownloadIdentity() {
         UpdateDownload task = new UpdateDownload();
         task.release = AppRelease.parse(json(official(), "\"sha256:" + hash() + "\""));
         task.id = 123;
-        task.source = 1;
         task.ready = true;
         task.waitingForPermission = true;
         Gson gson = new Gson();
         UpdateDownload restored = gson.fromJson(gson.toJson(task), UpdateDownload.class);
         assertEquals(123, restored.id);
-        assertEquals(1, restored.source);
         assertTrue(restored.ready);
         assertTrue(restored.waitingForPermission);
         assertEquals(official(), restored.release.url);

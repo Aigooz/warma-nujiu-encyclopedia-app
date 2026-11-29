@@ -9,6 +9,7 @@ import android.graphics.Shader;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 
 import androidx.annotation.Nullable;
 
@@ -20,6 +21,10 @@ import java.util.List;
  * 类型主题面积图。每个矩形的面积对应该类型的视频数，点击可高亮。
  */
 public class TreemapChartView extends View {
+    public interface OnItemSelectedListener {
+        void onItemSelected(Item item, float percent);
+    }
+
     public static class Item {
         public final String label;
         public final float value;
@@ -49,6 +54,11 @@ public class TreemapChartView extends View {
     private final List<Tile> tiles = new ArrayList<>();
     private final List<Item> items = new ArrayList<>();
     private Item selected;
+    private OnItemSelectedListener selectionListener;
+    private final int touchSlop;
+    private float downX;
+    private float downY;
+    private boolean dragging;
 
     public TreemapChartView(Context context) {
         this(context, null);
@@ -64,6 +74,7 @@ public class TreemapChartView extends View {
         outlinePaint.setStyle(Paint.Style.STROKE);
         outlinePaint.setStrokeWidth(dp(2f));
         outlinePaint.setColor(android.graphics.Color.WHITE);
+        touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
     }
 
     public void setData(List<Item> next) {
@@ -75,6 +86,10 @@ public class TreemapChartView extends View {
         setContentDescription(items.isEmpty() ? "暂无类型面积数据"
                 : "类型主题面积图，共 " + items.size() + " 个类型");
         invalidate();
+    }
+
+    public void setOnItemSelectedListener(OnItemSelectedListener listener) {
+        this.selectionListener = listener;
     }
 
     @Override
@@ -95,40 +110,106 @@ public class TreemapChartView extends View {
         }
         float total = total();
         textPaint.setTextAlign(Paint.Align.LEFT);
-        textPaint.setTextSize(sp(11));
         subTextPaint.setTextSize(sp(9.5f));
         for (Tile tile : tiles) {
             RectF rect = tile.rect;
-            int labelColor = readableTextColor(tile.item.color);
+            int gradientStart = ChartPalette.blend(
+                    tile.item.color, android.graphics.Color.WHITE, 0.10f);
+            int gradientEnd = ChartPalette.blend(
+                    tile.item.color, android.graphics.Color.BLACK, 0.20f);
+            int labelColor = ChartContrast.gradientTextColor(gradientStart, gradientEnd);
             textPaint.setColor(labelColor);
             subTextPaint.setColor(labelColor == android.graphics.Color.WHITE
                     ? 0xD9FFFFFF : 0xD9000000);
             fillPaint.setShader(new LinearGradient(rect.left, rect.top, rect.right, rect.bottom,
-                    ChartPalette.blend(tile.item.color, android.graphics.Color.WHITE, 0.10f),
-                    ChartPalette.blend(tile.item.color, android.graphics.Color.BLACK, 0.20f),
+                    gradientStart,
+                    gradientEnd,
                     Shader.TileMode.CLAMP));
-            canvas.drawRoundRect(rect, dp(5), dp(5), fillPaint);
+            fillPaint.setAlpha(selected == null || selected == tile.item ? 255 : 156);
+            float radius = Math.min(dp(5), Math.min(rect.width(), rect.height()) / 3f);
+            canvas.drawRoundRect(rect, radius, radius, fillPaint);
             fillPaint.setShader(null);
+            fillPaint.setAlpha(255);
             if (tile.item == selected) {
                 RectF border = new RectF(rect);
                 border.inset(dp(1), dp(1));
-                canvas.drawRoundRect(border, dp(5), dp(5), outlinePaint);
+                canvas.drawRoundRect(border, radius, radius, outlinePaint);
             }
-            if (rect.width() > dp(46) && rect.height() > dp(38)) {
-                String label = ellipsize(tile.item.label, rect.width() - dp(14), textPaint);
-                canvas.drawText(label, rect.left + dp(7), rect.top + dp(17), textPaint);
-                float percent = tile.item.value * 100f / Math.max(1f, total);
-                String detail = Math.round(tile.item.value) + " 条 · "
-                        + String.format(java.util.Locale.CHINA, "%.0f%%", percent);
-                canvas.drawText(ellipsize(detail, rect.width() - dp(14), subTextPaint),
-                        rect.left + dp(7), rect.top + dp(33), subTextPaint);
+            float textLeft = rect.left + dp(7);
+            float maxWidth = Math.max(0f, rect.width() - dp(14));
+            float titleSize = 11f;
+            textPaint.setTextSize(sp(titleSize));
+            while (titleSize > 8.5f
+                    && textPaint.measureText(tile.item.label) > maxWidth) {
+                titleSize -= 0.5f;
+                textPaint.setTextSize(sp(titleSize));
+            }
+            Paint.FontMetrics titleMetrics = textPaint.getFontMetrics();
+            Paint.FontMetrics detailMetrics = subTextPaint.getFontMetrics();
+            float titleHeight = titleMetrics.bottom - titleMetrics.top;
+            float detailHeight = detailMetrics.bottom - detailMetrics.top;
+            boolean showDetail = rect.height()
+                    >= titleHeight + detailHeight + dp(12);
+            String title = "";
+            boolean showTitle = rect.height() >= titleHeight + dp(12);
+            if (showTitle) {
+                title = ellipsize(tile.item.label, maxWidth, textPaint);
+                if (!title.isEmpty()) {
+                    canvas.drawText(title, rect.left + dp(7),
+                            rect.top + dp(6) - titleMetrics.top, textPaint);
+                }
+            }
+            float percent = tile.item.value * 100f / Math.max(1f, total);
+            String detail = Math.round(tile.item.value) + " 条 · "
+                    + String.format(java.util.Locale.CHINA, "%.0f%%", percent);
+            String shown = "";
+            if (showDetail) {
+                // 窄色块优先保留条数，宁可省略百分比，也不要留下“31 条 · …”。
+                shown = subTextPaint.measureText(detail) <= maxWidth
+                        ? detail
+                        : Math.round(tile.item.value) + " 条";
+                if (subTextPaint.measureText(shown) > maxWidth) {
+                    shown = ellipsize(shown, maxWidth, subTextPaint);
+                }
+            }
+            float detailTop = !title.isEmpty()
+                    ? rect.top + dp(6) + titleHeight + dp(2)
+                    : rect.top + dp(4);
+            float baseline = detailTop - detailMetrics.top;
+            if (!shown.isEmpty() && baseline + detailMetrics.descent
+                    <= rect.bottom - dp(4)) {
+                canvas.drawText(shown, textLeft, baseline, subTextPaint);
             }
         }
     }
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (event.getAction() == MotionEvent.ACTION_UP) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                downX = event.getX();
+                downY = event.getY();
+                dragging = false;
+                if (getParent() != null) {
+                    getParent().requestDisallowInterceptTouchEvent(false);
+                }
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (Math.abs(event.getX() - downX) > touchSlop
+                        || Math.abs(event.getY() - downY) > touchSlop) {
+                    dragging = true;
+                    return false;
+                }
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                dragging = false;
+                return true;
+            case MotionEvent.ACTION_UP:
+                if (dragging) {
+                    dragging = false;
+                    performClick();
+                    return true;
+                }
             selected = null;
             for (Tile tile : tiles) {
                 if (tile.rect.contains(event.getX(), event.getY())) {
@@ -136,11 +217,22 @@ public class TreemapChartView extends View {
                     break;
                 }
             }
+            if (selected == null) {
+                setContentDescription("类型主题面积图，共 " + items.size() + " 个类型");
+            } else {
+                float percent = selected.value * 100f / Math.max(1f, total());
+                setContentDescription(selected.label + "，" + Math.round(selected.value)
+                        + " 条，占 " + Math.round(percent) + "%");
+                if (selectionListener != null) {
+                    selectionListener.onItemSelected(selected, percent);
+                }
+            }
             invalidate();
             performClick();
             return true;
+            default:
+                return false;
         }
-        return true;
     }
 
     @Override
@@ -155,44 +247,137 @@ public class TreemapChartView extends View {
         RectF bounds = new RectF(getPaddingLeft() + dp(2), getPaddingTop() + dp(2),
                 getWidth() - getPaddingRight() - dp(2),
                 getHeight() - getPaddingBottom() - dp(2));
-        layoutItems(items, 0, items.size(), bounds, tiles);
+        // A squarified row can still make a low-percentage tail a narrow strip.
+        // On a phone it is more useful to merge adjacent small themes into a
+        // stable “其他” block than to render an unlabeled sliver. The merged
+        // block keeps the same total area, so the treemap still represents all
+        // videos rather than dropping the long tail.
+        List<Item> drawItems = new ArrayList<>(items);
+        while (drawItems.size() > 1) {
+            layoutSquarified(bounds, tiles, drawItems);
+            int unreadable = 0;
+            for (int i = 0; i < drawItems.size(); i++) {
+                Tile tile = findTile(drawItems.get(i));
+                if (tile == null || !canShowTitle(tile)) {
+                    unreadable++;
+                }
+            }
+            if (unreadable <= 1) break;
+            int keep = Math.max(1, drawItems.size() - 1);
+            drawItems = mergeTail(drawItems, keep);
+            tiles.clear();
+        }
     }
 
-    private void layoutItems(List<Item> source, int start, int end, RectF bounds, List<Tile> output) {
-        if (start >= end) return;
-        if (end - start == 1) {
-            RectF inset = new RectF(bounds);
-            inset.inset(dp(1.5f), dp(1.5f));
-            output.add(new Tile(source.get(start), inset));
+    /**
+     * Squarified treemap layout keeps tiles closer to square than the old
+     * recursive half-splits. This matters on a phone because a sliver-shaped
+     * tile can hold neither its name nor its percentage.
+     */
+    private void layoutSquarified(RectF inputBounds, List<Tile> output) {
+        layoutSquarified(inputBounds, output, items);
+    }
+
+    private void layoutSquarified(RectF inputBounds, List<Tile> output,
+                                  List<Item> source) {
+        if (source.isEmpty() || inputBounds.width() <= 0f || inputBounds.height() <= 0f) {
             return;
         }
         float total = 0f;
-        for (int i = start; i < end; i++) total += source.get(i).value;
-        float half = total / 2f;
-        float running = 0f;
-        int split = start + 1;
-        for (int i = start; i < end - 1; i++) {
-            running += source.get(i).value;
-            split = i + 1;
-            if (running >= half) break;
+        for (Item item : source) total += item.value;
+        total = Math.max(1f, total);
+        float scale = inputBounds.width() * inputBounds.height() / total;
+        RectF bounds = new RectF(inputBounds);
+        int cursor = 0;
+        while (cursor < source.size()) {
+            int rowEnd = cursor + 1;
+            float rowWorst = worstRowRatio(cursor, rowEnd, bounds, scale, source);
+            while (rowEnd < source.size()) {
+                float candidateWorst = worstRowRatio(cursor, rowEnd + 1, bounds, scale, source);
+                if (candidateWorst > rowWorst && rowEnd > cursor) break;
+                rowWorst = candidateWorst;
+                rowEnd++;
+            }
+            layoutRow(cursor, rowEnd, bounds, scale, output, source);
+            cursor = rowEnd;
         }
-        float firstTotal = 0f;
-        for (int i = start; i < split; i++) firstTotal += source.get(i).value;
-        float ratio = firstTotal / Math.max(1f, total);
-        boolean vertical = bounds.width() >= bounds.height();
-        RectF first;
-        RectF second;
-        if (vertical) {
-            float edge = bounds.left + bounds.width() * ratio;
-            first = new RectF(bounds.left, bounds.top, edge, bounds.bottom);
-            second = new RectF(edge, bounds.top, bounds.right, bounds.bottom);
-        } else {
-            float edge = bounds.top + bounds.height() * ratio;
-            first = new RectF(bounds.left, bounds.top, bounds.right, edge);
-            second = new RectF(bounds.left, edge, bounds.right, bounds.bottom);
+    }
+
+    private void layoutRow(int start, int end, RectF bounds, float scale,
+                           List<Tile> output, List<Item> source) {
+        float rowValue = 0f;
+        for (int i = start; i < end; i++) rowValue += source.get(i).value;
+        boolean horizontal = bounds.width() >= bounds.height();
+        float rowArea = rowValue * scale;
+        float depth = horizontal
+                ? rowArea / Math.max(1f, bounds.width())
+                : rowArea / Math.max(1f, bounds.height());
+        depth = Math.min(depth, horizontal ? bounds.height() : bounds.width());
+        float cursor = horizontal ? bounds.left : bounds.top;
+        for (int i = start; i < end; i++) {
+            float span = source.get(i).value * scale / Math.max(0.001f, depth);
+            RectF cell = horizontal
+                    ? new RectF(cursor, bounds.top, Math.min(bounds.right, cursor + span),
+                    bounds.top + depth)
+                    : new RectF(bounds.left, cursor, bounds.left + depth,
+                    Math.min(bounds.bottom, cursor + span));
+            cell.inset(dp(1.5f), dp(1.5f));
+            if (cell.width() > 1f && cell.height() > 1f) {
+                output.add(new Tile(source.get(i), cell));
+            }
+            cursor += span;
         }
-        layoutItems(source, start, split, first, output);
-        layoutItems(source, split, end, second, output);
+        if (horizontal) bounds.top += depth;
+        else bounds.left += depth;
+    }
+
+    private float worstRowRatio(int start, int end, RectF bounds, float scale,
+                                List<Item> source) {
+        float rowValue = 0f;
+        for (int i = start; i < end; i++) rowValue += source.get(i).value;
+        float side = Math.max(bounds.width(), bounds.height());
+        float depth = rowValue * scale / Math.max(1f, side);
+        if (depth <= 0f) return Float.MAX_VALUE;
+        float worst = 1f;
+        for (int i = start; i < end; i++) {
+            float span = source.get(i).value * scale / depth;
+            float ratio = Math.max(span / depth, depth / Math.max(0.001f, span));
+            worst = Math.max(worst, ratio);
+        }
+        return worst;
+    }
+
+    private Tile findTile(Item item) {
+        for (Tile tile : tiles) if (tile.item == item) return tile;
+        return null;
+    }
+
+    private boolean canShowTitle(Tile tile) {
+        textPaint.setTextSize(sp(11));
+        float available = Math.max(0f, tile.rect.width() - dp(14));
+        return tile.rect.height() >= textPaint.getFontMetrics().bottom
+                - textPaint.getFontMetrics().top + dp(12)
+                && available >= textPaint.measureText("…")
+                && !ellipsize(tile.item.label, available, textPaint).isEmpty();
+    }
+
+    private List<Item> mergeTail(List<Item> source, int keep) {
+        List<Item> merged = new ArrayList<>();
+        float tail = 0f;
+        int tailCount = 0;
+        for (int i = 0; i < source.size(); i++) {
+            Item item = source.get(i);
+            if (i < keep) merged.add(item);
+            else {
+                tail += item.value;
+                tailCount++;
+            }
+        }
+        if (tailCount > 0) {
+            merged.add(new Item("其他 " + tailCount + " 类", tail,
+                    ChartPalette.color(getContext(), keep)));
+        }
+        return merged;
     }
 
     private float total() {
@@ -202,30 +387,14 @@ public class TreemapChartView extends View {
     }
 
     private String ellipsize(String text, float width, Paint paint) {
+        if (text == null) return "";
         if (paint.measureText(text) <= width) return text;
         String ellipsis = "…";
+        if (paint.measureText(ellipsis) > width) return "";
         while (text.length() > 1 && paint.measureText(text + ellipsis) > width) {
             text = text.substring(0, text.length() - 1);
         }
         return text + ellipsis;
-    }
-
-    private int readableTextColor(int color) {
-        double luminance = relativeLuminance(color);
-        double whiteContrast = 1.05 / (luminance + 0.05);
-        double blackContrast = (luminance + 0.05) / 0.05;
-        return whiteContrast >= blackContrast ? android.graphics.Color.WHITE : android.graphics.Color.BLACK;
-    }
-
-    private double relativeLuminance(int color) {
-        double red = linear(android.graphics.Color.red(color) / 255d);
-        double green = linear(android.graphics.Color.green(color) / 255d);
-        double blue = linear(android.graphics.Color.blue(color) / 255d);
-        return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-    }
-
-    private double linear(double channel) {
-        return channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
     }
 
     private float dp(float value) {

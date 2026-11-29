@@ -10,6 +10,7 @@ public final class DataModels {
 
     public static class RawData {
         public String docx_version = "";
+        public TableSync table_sync = new TableSync();
         public long total_sub_lines;
         public long total_view;
         public long total_like;
@@ -26,6 +27,31 @@ public final class DataModels {
         public Map<String, Profile> profiles = new LinkedHashMap<>();
         public Map<String, WeiboAccount> weibo = new LinkedHashMap<>();
         public List<Video> videos = new ArrayList<>();
+    }
+
+    /**
+     * 网页端「表格联动」的直接数据源。
+     *
+     * 手机端只展示全站快照与两个账号的时间范围/间隔，不复制桌面端整张表；
+     * 字段仍按 data.js 原样反序列化，便于后续筛选范围一致。
+     */
+    public static class TableSync {
+        public List<String> sources = new ArrayList<>();
+        public String generated_at = "";
+        public int record_count;
+        public double field_completeness;
+        public int max_gap_days;
+        public double avg_gap_days;
+        public List<TableAccount> accounts = new ArrayList<>();
+    }
+
+    public static class TableAccount {
+        public String account = "";
+        public int record_count;
+        public String first_date = "";
+        public String last_date = "";
+        public int max_gap_days;
+        public double avg_gap_days;
     }
 
     /** 微博账号快照：只保留展示需要的字段，避免把整段 HTML 塞进内存。 */
@@ -102,6 +128,24 @@ public final class DataModels {
         public long follower;
     }
 
+    public static class CoveragePage {
+        public int page;
+        public String cid = "";
+        public String title = "";
+        public String subtitle = "";
+        public int subtitle_lines;
+        public int historical_danmaku;
+        public String danmaku = "";
+        public int current_danmaku;
+        public int available_danmaku;
+    }
+
+    public static class Coverage {
+        public String checked_at = "";
+        public List<CoveragePage> pages = new ArrayList<>();
+        public String metadata = "";
+    }
+
     public static class Video {
         public long no;
         public String title = "";
@@ -125,6 +169,8 @@ public final class DataModels {
         public List<Peak> peaks = new ArrayList<>();
         public List<Meme> memes = new ArrayList<>();
         public List<Honor> honors = new ArrayList<>();
+        /** 网页端按需加载的评论归档；主 data.js 不包含这部分。 */
+        public List<VideoComment> comments = new ArrayList<>();
         public double view;
         public double danmaku;
         public double reply;
@@ -133,6 +179,10 @@ public final class DataModels {
         public double share;
         public double like;
         public double gap_days;
+        public String gap_band = "";
+        public String table_source = "";
+        public int intro_count;
+        public Coverage coverage = new Coverage();
 
         public double metric(String key) {
             switch (key) {
@@ -142,6 +192,7 @@ public final class DataModels {
                 case "favorite": return favorite;
                 case "reply": return reply;
                 case "share": return share;
+                case "sub_lines": return sub_lines;
                 default: return view;
             }
         }
@@ -165,6 +216,14 @@ public final class DataModels {
     public static class Meme {
         public String content = "";
         public double count;
+    }
+
+    public static class VideoComment {
+        public long rpid;
+        public String name = "";
+        public double like;
+        public long ctime;
+        public String message = "";
     }
 
     public static class Honor {

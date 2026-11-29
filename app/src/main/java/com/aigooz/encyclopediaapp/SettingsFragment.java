@@ -234,16 +234,9 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
                 download = null;
             }
             if (download != null) {
-                // 1.9.0 及更早版本保存的任务只有 source 数值。保留它正在使用的地址，
-                // 避免升级后把已经下了大半的文件删掉重来。
-                if (download.sourceUrl == null || download.sourceUrl.isEmpty()) {
-                    String legacyUrl = legacySourceUrl(download.source);
-                    download.sourceUrl = legacyUrl != null ? legacyUrl : download.release.url;
-                    download.sourceName = legacyUrl != null ? "旧版备用线路" : "GitHub 官方";
-                }
-                if (download.sourceUrl == null || !download.sourceUrl.equals(download.release.url)) {
-                    download.sourceName = "旧版下载任务";
-                }
+                // 已运行的系统任务继续按原任务 ID 完成；下次手动下载固定使用 Release URL。
+                download.sourceUrl = download.release.url;
+                download.sourceName = "GitHub 官方";
             }
         } catch (Exception ignored) { download = null; }
         if (download == null) download = new UpdateDownload();
@@ -270,9 +263,11 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
         boolean busy = checking || verifying || download.id >= 0 && !download.ready;
         updateButton.setEnabled(!busy);
         updateButton.setText(download.ready ? "安装已下载更新" : "检查 APP 更新");
-        retryButton.setVisibility(download.release != null ? View.VISIBLE : View.GONE);
+        // 下载进行中不展示“重新开始”，避免误触清掉系统任务和已下载的部分。
+        retryButton.setVisibility(download.release != null && !busy
+                ? View.VISIBLE : View.GONE);
         retryButton.setEnabled(!verifying);
-        retryButton.setText(busy ? "重新开始下载" : "重新下载");
+        retryButton.setText("重新下载");
         browserButton.setVisibility(download.release != null ? View.VISIBLE : View.GONE);
         updateProgress.setVisibility(download.id >= 0 && !download.ready || verifying ? View.VISIBLE : View.GONE);
         if (download.ready) updateText.setText("下载完成：" + download.release.tag + "，点击安装。");
@@ -288,8 +283,6 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
         download.sourceName = "GitHub 官方";
         download.ready = false;
         download.waitingForPermission = false;
-        download.lastBytes = 0;
-        download.lastProgressAt = System.currentTimeMillis();
         saveDownload();
         try {
             File file = downloadFile();
@@ -346,18 +339,9 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
             failDownload(downloadReason(reason));
             return;
         }
-        long now = System.currentTimeMillis();
-        download.track(bytes, now);
-        saveDownload();
         boolean offline = status == DownloadManager.STATUS_PAUSED && reason == DownloadManager.PAUSED_WAITING_FOR_NETWORK;
-        if (!offline && download.stalled(now)) {
-            failDownload("下载长时间没有进展，可在网络稳定后点“重新下载”续传");
-            return;
-        }
-        if (offline) {
-            download.lastProgressAt = now;
-            saveDownload();
-        }
+        // 进度、慢速连接、系统退避与断点续传都由 DownloadManager 管理。
+        // APP 不设置任何“无进展即重试/删除任务”的计时器。
         updateProgress.setIndeterminate(total <= 0);
         if (total > 0) updateProgress.setProgress((int) Math.min(100, bytes * 100 / total));
         updateText.setText((offline ? "等待网络连接" : status == DownloadManager.STATUS_PAUSED ? "等待系统重试" : "下载中")
@@ -440,13 +424,6 @@ public class SettingsFragment extends Fragment implements DataRepository.Listene
 
     private void openDownloadPage() {
         openBrowser(AppRelease.PAGE);
-    }
-
-    private String legacySourceUrl(int source) {
-        if (source == 0) return download.release.url;
-        if (source == 1) return "https://ghfast.top/" + download.release.url;
-        if (source == 2) return "https://gh-proxy.com/" + download.release.url;
-        return null;
     }
 
     private void openBrowser(String url) {

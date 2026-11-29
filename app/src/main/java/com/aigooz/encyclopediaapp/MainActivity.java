@@ -312,6 +312,17 @@ public class MainActivity extends AppCompatActivity implements DataRepository.Li
         }
         return null;
     }
-    @Override protected void onResume() { super.onResume(); if (toolbar != null) notifyFiltersChanged(); }
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (toolbar == null) return;
+        /*
+         * Fragment 首次创建时已经在 onViewCreated() 渲染，这里不能再次全量刷新。
+         * 从视频详情返回时，只有在视频库本身或“仅看收藏”筛选下才可能受收藏状态影响；
+         * 其他分栏只同步标题即可，避免首页/榜单在每次回到前台时重复构建整页图表。
+         */
+        updateTitle();
+        if (selectedTab == 1 || filter().favoritesOnly) refreshTab(selectedTab);
+    }
     @Override protected void onDestroy() { DataRepository.get().removeListener(this); super.onDestroy(); }
 }

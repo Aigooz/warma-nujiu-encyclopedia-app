@@ -24,6 +24,7 @@
     <color name="chart_accent_pink">#FF8FA6</color>
     <!-- 图表调色盘：深色模式下整体提亮，保证在深底上的可辨识度。 -->
     <color name="chart_pink">#FF8098</color>
+    <color name="chart_purple_text">#B9A2FF</color>
     <color name="chart_purple">#9D7BFF</color>
     <color name="chart_blue">#56A8FF</color>
     <color name="chart_mint">#4EE0B0</color>

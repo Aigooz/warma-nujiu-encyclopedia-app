@@ -45,6 +45,8 @@ public final class VideoFilter {
                         .append(text(video.account));
                 if (video.tags != null) for (DataModels.Tag tag : video.tags) searchable.append(' ').append(tag.name);
                 if (video.memes != null) for (DataModels.Meme meme : video.memes) searchable.append(' ').append(meme.content);
+                if (video.comments != null) for (DataModels.VideoComment comment : video.comments)
+                    searchable.append(' ').append(text(comment.message));
                 if (!searchable.toString().toLowerCase(Locale.ROOT).contains(q)) continue;
             }
             result.add(video);

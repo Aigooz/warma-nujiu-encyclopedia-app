@@ -72,6 +72,12 @@ public class RoundedBarChartRenderer extends BarChartRenderer {
 
         boolean drawBorder = dataSet.getBarBorderWidth() > 0f;
 
+        // 兼容父类构造阶段过早调用 initBuffers() 的时序：
+        // 此时 horizontal 尚未赋值，可能已经留下了普通 BarBuffer。
+        if (horizontal && (mBarBuffers == null || index >= mBarBuffers.length
+                || !(mBarBuffers[index] instanceof HorizontalBarBuffer))) {
+            initBuffers();
+        }
         BarBuffer buffer = mBarBuffers[index];
         buffer.setPhases(mAnimator.getPhaseX(), mAnimator.getPhaseY());
         buffer.setDataSet(index);

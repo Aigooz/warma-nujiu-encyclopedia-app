@@ -32,6 +32,7 @@ public final class DataRepository {
     private static final String TAG = "DataRepository";
     private static volatile DataRepository instance;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final ExecutorService commentsExecutor = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Gson gson = new Gson();
     private final List<Listener> listeners = new ArrayList<>();
@@ -39,9 +40,17 @@ public final class DataRepository {
     private volatile Site selectedSite = Site.WARMA;
     private final Map<Site, Boolean> loading = new ConcurrentHashMap<>();
     private final Map<Site, String> errors = new ConcurrentHashMap<>();
+    private final Map<Site, Boolean> commentsLoading = new ConcurrentHashMap<>();
+    private final Map<Site, String> commentsErrors = new ConcurrentHashMap<>();
+    private final Map<Site, Map<String, List<DataModels.VideoComment>>> commentData =
+            new ConcurrentHashMap<>();
 
     public boolean isLoading(Site site) { return loading.getOrDefault(site, false); }
     public String error(Site site) { return errors.getOrDefault(site, ""); }
+    public boolean isCommentsLoading(Site site) {
+        return commentsLoading.getOrDefault(site, false);
+    }
+    public String commentsError(Site site) { return commentsErrors.getOrDefault(site, ""); }
 
     private DataRepository() {}
 
@@ -98,6 +107,59 @@ public final class DataRepository {
         executor.execute(() -> sync(context, site, readDataset(context, site)));
     }
 
+    /**
+     * 评论包约 7 MB，网页端也是在接近洞察区时才加载。
+     * APP 端同样延迟到「深度」分区触发，并在写入 APK 私有缓存后直接复用。
+     */
+    public void loadComments(Context context, Site site) {
+        if (commentsLoading.getOrDefault(site, false) || commentData.containsKey(site)) return;
+        DataModels.Dataset dataset = datasets.get(site);
+        if (dataset == null || dataset.data == null) return;
+        commentsLoading.put(site, true);
+        commentsErrors.remove(site);
+        notifyMain();
+        commentsExecutor.execute(() -> {
+            try {
+                String text = readCache(context, site.commentsCacheName);
+                if (text == null || text.trim().isEmpty()) {
+                    text = download(site.commentsUrl);
+                    writeTextAtomic(context, site.commentsCacheName, text);
+                }
+                Type type = new TypeToken<Map<String, List<DataModels.VideoComment>>>() {}.getType();
+                Map<String, List<DataModels.VideoComment>> comments =
+                        gson.fromJson(stripComments(text), type);
+                if (comments == null) throw new IllegalStateException("评论数据为空");
+                commentData.put(site, comments);
+                DataModels.Dataset current = datasets.get(site);
+                if (current != null && current.data != null) {
+                    applyComments(current.data.videos, comments);
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "Comment data load failed", e);
+                commentsErrors.put(site, describeCommentError(e));
+            } finally {
+                commentsLoading.put(site, false);
+                notifyMain();
+            }
+        });
+    }
+
+    private String describeCommentError(Exception e) {
+        if (e instanceof java.net.SocketTimeoutException) return "评论归档加载超时，稍后再试";
+        if (e instanceof java.net.UnknownHostException) return "网络不可用，评论图表暂未加载";
+        if (e instanceof java.io.IOException) return "评论归档下载中断，稍后再试";
+        return "评论归档格式异常，图表暂不可用";
+    }
+
+    private void applyComments(List<DataModels.Video> videos,
+                               Map<String, List<DataModels.VideoComment>> comments) {
+        if (videos == null || comments == null) return;
+        for (DataModels.Video video : videos) {
+            List<DataModels.VideoComment> rows = comments.get(video.bvid);
+            video.comments = rows == null ? new ArrayList<>() : rows;
+        }
+    }
+
     private void preload(Context context) {
         for (Site site : Site.values()) {
             if (datasets.get(site) != null) continue;
@@ -112,6 +174,7 @@ public final class DataRepository {
             String quizText = download(site.quizUrl);
             DataModels.Dataset remote = parse(site, dataText, quizText, false);
             if (remote != null && remote.data != null && remote.data.videos != null && !remote.data.videos.isEmpty()) {
+                applyComments(remote.data.videos, commentData.get(site));
                 // 两份载荷都通过校验后才写入缓存，且先写临时文件再原子改名，
                 // 避免出现「新数据 + 旧题库」这种版本错配的中间态。
                 writeTextAtomic(context, site.dataCacheName, dataText);
@@ -193,6 +256,16 @@ public final class DataRepository {
         int end = matchArrayEnd(text, start);
         if (end < 0) throw new IllegalStateException("题库 JSON 数组未闭合");
         return text.substring(start, end + 1);
+    }
+
+    static String stripComments(String text) {
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("(?m)^\\s*(?:const\\s+|var\\s+|let\\s+)?RAW_COMMENTS\\s*=")
+                .matcher(text);
+        int equals = matcher.find() ? text.indexOf('=', matcher.start()) : -1;
+        String body = (equals >= 0 ? text.substring(equals + 1) : text).trim();
+        if (body.endsWith(";")) body = body.substring(0, body.length() - 1);
+        return body.trim();
     }
 
     /** 从 '[' 开始做括号配对（跳过字符串字面量），返回匹配的 ']' 下标；未闭合返回 -1。 */

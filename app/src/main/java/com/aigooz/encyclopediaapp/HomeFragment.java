@@ -48,6 +48,7 @@ public class HomeFragment extends Fragment implements DataRepository.Listener {
     private TextView dataStatus;
     private TextView selectionSummary;
     private TextView latestTitle;
+    private boolean renderPending;
 
     @Nullable
     @Override
@@ -88,11 +89,32 @@ public class HomeFragment extends Fragment implements DataRepository.Listener {
     }
 
     @Override
-    public void onDataChanged() {
-        if (isAdded()) {
-            if (refresh != null) refresh.setRefreshing(DataRepository.get().isLoading(MainActivity.currentSite()));
+    public void onResume() {
+        super.onResume();
+        if (renderPending) {
+            renderPending = false;
             render();
         }
+    }
+
+    @Override
+    public void onHiddenChanged(boolean hidden) {
+        super.onHiddenChanged(hidden);
+        if (!hidden && isResumed() && renderPending) {
+            renderPending = false;
+            render();
+        }
+    }
+
+    @Override
+    public void onDataChanged() {
+        if (!isAdded() || refresh == null) return;
+        if (isHidden() || !isResumed()) {
+            renderPending = true;
+            return;
+        }
+        refresh.setRefreshing(DataRepository.get().isLoading(MainActivity.currentSite()));
+        render();
     }
 
     @Override
@@ -100,6 +122,7 @@ public class HomeFragment extends Fragment implements DataRepository.Listener {
         DataRepository.get().removeListener(this);
         // View 销毁后旧适配器持有的 Context 引用应释放，下次重建时重新创建。
         latestAdapter = null;
+        renderPending = false;
         super.onDestroyView();
     }
 
@@ -117,13 +140,14 @@ public class HomeFragment extends Fragment implements DataRepository.Listener {
         error.setVisibility(View.GONE);
         content.setVisibility(View.VISIBLE);
         MainActivity host = (MainActivity) requireActivity();
-        selectionSummary.setText(host.filter().summary() + "  ·  " + host.selectedVideos(data).size() + " 个视频");
+        List<DataModels.Video> selected = host.selectedVideos(data);
+        selectionSummary.setText(host.filter().summary() + "  ·  " + selected.size() + " 个视频");
         String syncError = DataRepository.get().error(dataset.site);
         dataStatus.setText((DataRepository.get().isLoading(dataset.site) ? "正在同步" : !syncError.isEmpty() ? "离线可用 · 同步失败" : dataset.fromCache ? "离线快照" : "已同步")
                 + " · " + data.docx_version);
         renderProfiles(data);
         DataModels.RawData selection = new DataModels.RawData();
-        selection.videos = host.selectedVideos(data);
+        selection.videos = selected;
         for (DataModels.Video video : selection.videos) {
             selection.total_view += (long) video.view; selection.total_like += (long) video.like;
             selection.total_danmaku += (long) video.danmaku; selection.total_coin += (long) video.coin;

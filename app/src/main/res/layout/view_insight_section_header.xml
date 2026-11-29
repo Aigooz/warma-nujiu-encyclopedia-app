@@ -11,7 +11,7 @@
         android:layout_height="wrap_content"
         android:fontFamily="sans-serif-medium"
         android:letterSpacing="0.12"
-        android:textColor="@color/chart_purple"
+        android:textColor="@color/chart_purple_text"
         android:textSize="9sp"
         android:textStyle="bold" />
 

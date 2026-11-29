@@ -62,4 +62,11 @@ public class DataRepositoryParseTest {
             // 期望：明确报错，而不是抛出难以定位的 StringIndexOutOfBoundsException
         }
     }
+
+    @Test public void stripCommentsHandlesGeneratedAssignment() {
+        String text = "// comments pack, cache=v1\n"
+                + "const RAW_COMMENTS = {\"BV1\":[{\"name\":\"a\",\"like\":2}]};";
+        assertEquals("{\"BV1\":[{\"name\":\"a\",\"like\":2}]}",
+                DataRepository.stripComments(text));
+    }
 }

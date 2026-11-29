@@ -41,8 +41,8 @@ android {
         applicationId "com.aigooz.encyclopediaapp"
         minSdk 26
         targetSdk 34
-        versionCode 22
-        versionName "1.9.1"
+        versionCode 23
+        versionName "1.9.2"
     }
 
     buildTypes {
@@ -60,7 +60,6 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-
     buildFeatures {
         buildConfig true
     }

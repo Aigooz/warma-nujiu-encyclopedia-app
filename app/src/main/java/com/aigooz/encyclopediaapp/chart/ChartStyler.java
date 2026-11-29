@@ -165,7 +165,8 @@ public final class ChartStyler {
         chart.getLegend().setEnabled(false);
         chart.setDrawGridBackground(false);
         chart.setPinchZoom(true);
-        chart.setScaleEnabled(true);
+        chart.setScaleEnabled(false);
+        chart.setDragEnabled(false);
         chart.setNoDataText("暂无数据");
         chart.setNoDataTextColor(muted(context));
         chart.setHighlightPerTapEnabled(true);

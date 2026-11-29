@@ -25,7 +25,9 @@
     <color name="chart_accent_pink">#FF6B8A</color>
     <!-- 图表调色盘：与网页端 ECharts PALETTE 对齐，供柱状/条形/饼图渐变取色。 -->
     <color name="chart_pink">#FF6B8A</color>
-    <color name="chart_purple">#7C5CFF</color>
+    <!-- 小字号用于章节眉题和卡片指标，需比图表填充色更深以满足浅底可读性。 -->
+    <color name="chart_purple_text">#5133C8</color>
+    <color name="chart_purple">#6847E8</color>
     <color name="chart_blue">#2B8CFF</color>
     <color name="chart_mint">#00B894</color>
     <color name="chart_amber">#FFAB2E</color>
